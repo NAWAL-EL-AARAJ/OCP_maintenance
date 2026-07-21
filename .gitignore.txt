@@ -1,0 +1,19 @@
+# Python / Backend
+backend/__pycache__/
+backend/**/__pycache__/
+backend/*.db
+backend/.env
+backend/static/uploads/*
+!backend/static/uploads/.gitkeep
+backend/reports/generated/*
+!backend/reports/generated/.gitkeep
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Général
+.vscode/
+*.log
+.DS_Store
