@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import About from "./pages/About";
 import Login from "./pages/Login";
 import MainLayout from "./layouts/MainLayout";
 import Machines from "./pages/Machines";
@@ -11,18 +13,39 @@ import Notifications from "./pages/Notifications";
 import Documentation from "./pages/Documentation";
 import Profile from "./pages/Profile";
 import Users from "./pages/Users";
+import Statistiques from "./pages/Statistiques";
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="p-8">Chargement...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Loader2 className="animate-spin text-brand-700" size={28} />
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/login" />;
   if (adminOnly && user.role !== "admin") return <Navigate to="/dashboard" />;
   return <MainLayout>{children}</MainLayout>;
 }
 
+function HomeRoute() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Loader2 className="animate-spin text-brand-700" size={28} />
+      </div>
+    );
+  }
+  if (user) return <Navigate to="/dashboard" />;
+  return <About />;
+}
+
 function AppRoutes() {
   return (
     <Routes>
+      <Route path="/" element={<HomeRoute />} />
       <Route path="/login" element={<Login />} />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/machines" element={<ProtectedRoute><Machines /></ProtectedRoute>} />
@@ -33,6 +56,7 @@ function AppRoutes() {
       <Route path="/documentation" element={<ProtectedRoute><Documentation /></ProtectedRoute>} />
       <Route path="/profil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       <Route path="/users" element={<ProtectedRoute adminOnly><Users /></ProtectedRoute>} />
+      <Route path="/statistiques" element={<ProtectedRoute adminOnly><Statistiques /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/dashboard" />} />
     </Routes>
   );

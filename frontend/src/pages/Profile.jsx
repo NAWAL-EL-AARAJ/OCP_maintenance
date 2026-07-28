@@ -3,6 +3,11 @@ import { Camera } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 import { uploadPhoto } from "../services/userService";
+import PageHeader from "../components/ui/PageHeader";
+import Card, { CardHeader } from "../components/ui/Card";
+import { Field, Input } from "../components/ui/Field";
+import Button from "../components/ui/Button";
+import Alert from "../components/ui/Alert";
 
 export default function Profile() {
   const { user, refreshUser } = useAuth();
@@ -64,23 +69,16 @@ export default function Profile() {
   };
 
   return (
-    <div className="max-w-xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Profil</h1>
-        <p className="text-gray-500 mt-1">Gérer vos informations personnelles</p>
-      </div>
+    <div>
+      <PageHeader title="Profil" subtitle="Gérer vos informations personnelles" />
 
-      {message && (
-        <div className="bg-green-50 text-green-700 text-sm p-3 rounded-lg mb-4">{message}</div>
-      )}
-      {error && (
-        <div className="bg-red-50 text-red-700 text-sm p-3 rounded-lg mb-4">{error}</div>
-      )}
+      {message && <Alert type="success" className="mb-4">{message}</Alert>}
+      {error && <Alert type="error" className="mb-4">{error}</Alert>}
 
       {/* Photo de profil */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6 flex items-center gap-5">
-        <div className="relative">
-          <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center overflow-hidden border-2 border-green-700">
+      <Card className="mb-6 p-8 flex items-center gap-7">
+        <div className="relative shrink-0">
+          <div className="w-28 h-28 rounded-full bg-brand-100 flex items-center justify-center overflow-hidden border-4 border-brand-700 shadow-card">
             {user?.photo ? (
               <img
                 src={`http://127.0.0.1:8000${user.photo}`}
@@ -88,7 +86,7 @@ export default function Profile() {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <span className="text-2xl font-bold text-green-700">
+              <span className="text-4xl font-bold text-brand-700">
                 {user?.nom?.charAt(0).toUpperCase()}
               </span>
             )}
@@ -96,9 +94,9 @@ export default function Profile() {
           <button
             onClick={handlePhotoClick}
             disabled={uploading}
-            className="absolute -bottom-1 -right-1 bg-green-700 hover:bg-green-800 text-white p-1.5 rounded-full border-2 border-white"
+            className="absolute bottom-0 right-0 bg-brand-700 hover:bg-brand-800 text-white p-2.5 rounded-full border-2 border-white transition-all hover:scale-110 active:scale-90"
           >
-            <Camera size={14} />
+            <Camera size={18} />
           </button>
           <input
             ref={fileInputRef}
@@ -109,73 +107,69 @@ export default function Profile() {
           />
         </div>
         <div>
-          <p className="font-semibold text-gray-800">{user?.nom}</p>
-          <p className="text-sm text-gray-500">{user?.role === "admin" ? "Administrateur" : "Responsable Maintenance"}</p>
-          {uploading && <p className="text-xs text-green-700 mt-1">Envoi en cours...</p>}
+          <p className="text-xl font-bold text-gray-800">{user?.nom}</p>
+          <p className="text-sm text-gray-500 mt-1">{user?.email}</p>
+          <span
+            className={`inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-medium ring-1 ring-inset ${
+              user?.role === "admin"
+                ? "bg-brand-50 text-brand-700 ring-brand-200"
+                : "bg-gray-100 text-gray-700 ring-gray-200"
+            }`}
+          >
+            {user?.role === "admin" ? "Administrateur" : "Responsable Maintenance"}
+          </span>
+          {uploading && <p className="text-xs text-brand-700 mt-2">Envoi en cours...</p>}
         </div>
-      </div>
+      </Card>
 
-      {/* Infos */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-        <h3 className="font-semibold text-gray-800 mb-4">Informations personnelles</h3>
-        <form onSubmit={handleUpdateProfile} className="space-y-3">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Nom complet</label>
-            <input
-              value={nom}
-              onChange={(e) => setNom(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-          <button
-            type="submit"
-            className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-medium"
-          >
-            Mettre à jour
-          </button>
-        </form>
-      </div>
+      <div className="flex flex-col gap-6">
+        {/* Infos */}
+        <Card className="p-6">
+          <CardHeader
+            title={<span className="text-base">Informations personnelles</span>}
+            subtitle="Votre nom et votre adresse email"
+          />
+          <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-md">
+            <Field label="Nom complet">
+              <Input value={nom} onChange={(e) => setNom(e.target.value)} />
+            </Field>
+            <Field label="Email">
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Field>
+            <Button type="submit" fullWidth>
+              Mettre à jour
+            </Button>
+          </form>
+        </Card>
 
-      {/* Mot de passe */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h3 className="font-semibold text-gray-800 mb-4">Changer le mot de passe</h3>
-        <form onSubmit={handleUpdatePassword} className="space-y-3">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Mot de passe actuel</label>
-            <input
-              type="password"
-              value={oldPassword}
-              onChange={(e) => setOldPassword(e.target.value)}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Nouveau mot de passe</label>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-          <button
-            type="submit"
-            className="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-medium"
-          >
-            Changer le mot de passe
-          </button>
-        </form>
+        {/* Mot de passe */}
+        <Card className="p-6">
+          <CardHeader
+            title={<span className="text-base">Changer le mot de passe</span>}
+            subtitle="Choisissez un mot de passe robuste"
+          />
+          <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-md">
+            <Field label="Mot de passe actuel">
+              <Input
+                type="password"
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Nouveau mot de passe">
+              <Input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+            </Field>
+            <Button type="submit" fullWidth>
+              Changer le mot de passe
+            </Button>
+          </form>
+        </Card>
       </div>
     </div>
   );

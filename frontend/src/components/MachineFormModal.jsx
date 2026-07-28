@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { X } from "lucide-react";
+import Modal from "./ui/Modal";
+import { Field, Input, Select } from "./ui/Field";
+import Button from "./ui/Button";
+import Alert from "./ui/Alert";
 
 const EMPTY_FORM = {
   nom: "",
@@ -49,113 +52,59 @@ export default function MachineFormModal({ machine, onClose, onSubmit }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-gray-800">
-            {machine ? "Modifier la machine" : "Nouvelle machine"}
-          </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X size={20} />
-          </button>
+    <Modal title={machine ? "Modifier la machine" : "Nouvelle machine"} onClose={onClose}>
+      {error && <Alert type="error" className="mb-4">{error}</Alert>}
+
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <Field label="Nom">
+          <Input name="nom" value={form.nom} onChange={handleChange} required />
+        </Field>
+
+        <Field label="Type">
+          <Input
+            name="type"
+            value={form.type}
+            onChange={handleChange}
+            placeholder="dragline, bulldozer, chargeuse..."
+            required
+          />
+        </Field>
+
+        <Field label="Numéro">
+          <Input name="numero" value={form.numero} onChange={handleChange} required />
+        </Field>
+
+        <Field label="Site">
+          <Input name="site" value={form.site} onChange={handleChange} required />
+        </Field>
+
+        <Field label="Date d'installation">
+          <Input
+            type="date"
+            name="date_installation"
+            value={form.date_installation}
+            onChange={handleChange}
+            required
+          />
+        </Field>
+
+        <Field label="État">
+          <Select name="etat" value={form.etat} onChange={handleChange}>
+            <option value="Bon état">Bon état</option>
+            <option value="Surveillance">Surveillance</option>
+            <option value="Critique">Critique</option>
+          </Select>
+        </Field>
+
+        <div className="flex gap-3 pt-2">
+          <Button type="button" variant="secondary" onClick={onClose} fullWidth>
+            Annuler
+          </Button>
+          <Button type="submit" loading={loading} fullWidth>
+            {loading ? "Enregistrement..." : "Enregistrer"}
+          </Button>
         </div>
-
-        {error && (
-          <div className="bg-red-50 text-red-700 text-sm p-3 rounded-lg mb-4">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
-            <input
-              name="nom"
-              value={form.nom}
-              onChange={handleChange}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-            <input
-              name="type"
-              value={form.type}
-              onChange={handleChange}
-              placeholder="dragline, bulldozer, chargeuse..."
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Numéro</label>
-            <input
-              name="numero"
-              value={form.numero}
-              onChange={handleChange}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Site</label>
-            <input
-              name="site"
-              value={form.site}
-              onChange={handleChange}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Date d'installation</label>
-            <input
-              type="date"
-              name="date_installation"
-              value={form.date_installation}
-              onChange={handleChange}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">État</label>
-            <select
-              name="etat"
-              value={form.etat}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            >
-              <option value="Bon état">Bon état</option>
-              <option value="Surveillance">Surveillance</option>
-              <option value="Critique">Critique</option>
-            </select>
-          </div>
-
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 py-2 rounded-lg bg-green-700 text-white hover:bg-green-800 disabled:opacity-50"
-            >
-              {loading ? "Enregistrement..." : "Enregistrer"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

@@ -1,8 +1,16 @@
 import { useState, useEffect } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Plus, Pencil, Trash2, Cog, Info } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import EtatBadge from "../components/EtatBadge";
 import MachineFormModal from "../components/MachineFormModal";
+import MachineDetailsModal from "../components/MachineDetailsModal";
+import PageHeader from "../components/ui/PageHeader";
+import Button from "../components/ui/Button";
+import { Select } from "../components/ui/Field";
+import Table, { Th, Tr } from "../components/ui/Table";
+import { TableSkeleton } from "../components/ui/Skeleton";
+import EmptyState from "../components/ui/EmptyState";
 import {
   getMachines,
   createMachine,
@@ -14,11 +22,13 @@ export default function Machines() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
+  const [searchParams] = useSearchParams();
   const [machines, setMachines] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [etatFilter, setEtatFilter] = useState("");
+  const [etatFilter, setEtatFilter] = useState(searchParams.get("etat") || "");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMachine, setEditingMachine] = useState(null);
+  const [detailsMachine, setDetailsMachine] = useState(null);
 
   const loadMachines = async () => {
     setLoading(true);
@@ -67,94 +77,95 @@ export default function Machines() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Machines</h1>
-          <p className="text-gray-500 mt-1">Gestion du parc machines OCP</p>
-        </div>
-        {isAdmin && (
-          <button
-            onClick={handleCreate}
-            className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-medium"
-          >
-            <Plus size={18} />
-            Nouvelle machine
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Machines"
+        subtitle="Gestion du parc machines OCP"
+        action={
+          isAdmin && (
+            <Button icon={Plus} onClick={handleCreate}>
+              Nouvelle machine
+            </Button>
+          )
+        }
+      />
 
       <div className="mb-4 flex gap-3">
-        <select
+        <Select
           value={etatFilter}
           onChange={(e) => setEtatFilter(e.target.value)}
-          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-700"
+          className="w-auto text-sm"
         >
           <option value="">Tous les états</option>
           <option value="Bon état">Bon état</option>
           <option value="Surveillance">Surveillance</option>
           <option value="Critique">Critique</option>
-        </select>
+        </Select>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
+      <Table>
+        <thead className="bg-gray-50/80 border-b border-gray-200">
+          <tr>
+            <Th>Nom</Th>
+            <Th>Type</Th>
+            <Th>Numéro</Th>
+            <Th>Site</Th>
+            <Th>État</Th>
+            <Th className="text-right">Actions</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {loading ? (
+            <TableSkeleton rows={5} cols={6} />
+          ) : machines.length === 0 ? (
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Nom</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Type</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Numéro</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Site</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">État</th>
-              {isAdmin && <th className="text-right px-4 py-3 font-medium text-gray-600">Actions</th>}
+              <td colSpan={6}>
+                <EmptyState icon={Cog} title="Aucune machine trouvée" />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={6} className="text-center py-8 text-gray-400">
-                  Chargement...
+          ) : (
+            machines.map((m, i) => (
+              <Tr key={m.id} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                <td className="px-4 py-3 font-medium text-gray-800">{m.nom}</td>
+                <td className="px-4 py-3 text-gray-600">{m.type}</td>
+                <td className="px-4 py-3 text-gray-600">{m.numero}</td>
+                <td className="px-4 py-3 text-gray-600">{m.site}</td>
+                <td className="px-4 py-3">
+                  <EtatBadge etat={m.etat} />
                 </td>
-              </tr>
-            ) : machines.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="text-center py-8 text-gray-400">
-                  Aucune machine trouvée
-                </td>
-              </tr>
-            ) : (
-              machines.map((m) => (
-                <tr key={m.id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-800">{m.nom}</td>
-                  <td className="px-4 py-3 text-gray-600">{m.type}</td>
-                  <td className="px-4 py-3 text-gray-600">{m.numero}</td>
-                  <td className="px-4 py-3 text-gray-600">{m.site}</td>
-                  <td className="px-4 py-3">
-                    <EtatBadge etat={m.etat} />
-                  </td>
-                  {isAdmin && (
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-2">
+                <td className="px-4 py-3">
+                  <div className="flex justify-end gap-1">
+                    <button
+                      onClick={() => setDetailsMachine(m)}
+                      title="Voir les détails"
+                      className="text-gray-400 hover:text-brand-700 hover:bg-brand-50 rounded-md p-1.5 transition-all hover:scale-110 active:scale-90"
+                    >
+                      <Info size={16} />
+                    </button>
+                    {isAdmin && (
+                      <>
                         <button
                           onClick={() => handleEdit(m)}
-                          className="text-gray-400 hover:text-green-700"
+                          title="Modifier"
+                          className="text-gray-400 hover:text-brand-700 hover:bg-brand-50 rounded-md p-1.5 transition-all hover:scale-110 active:scale-90"
                         >
                           <Pencil size={16} />
                         </button>
                         <button
                           onClick={() => handleDelete(m.id)}
-                          className="text-gray-400 hover:text-red-600"
+                          title="Supprimer"
+                          className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md p-1.5 transition-all hover:scale-110 active:scale-90"
                         >
                           <Trash2 size={16} />
                         </button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                      </>
+                    )}
+                  </div>
+                </td>
+              </Tr>
+            ))
+          )}
+        </tbody>
+      </Table>
 
       {modalOpen && (
         <MachineFormModal
@@ -162,6 +173,10 @@ export default function Machines() {
           onClose={() => setModalOpen(false)}
           onSubmit={handleSubmit}
         />
+      )}
+
+      {detailsMachine && (
+        <MachineDetailsModal machine={detailsMachine} onClose={() => setDetailsMachine(null)} />
       )}
     </div>
   );

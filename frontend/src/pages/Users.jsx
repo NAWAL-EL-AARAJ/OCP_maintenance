@@ -1,7 +1,12 @@
 import { useState, useEffect } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Users as UsersIcon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import UserFormModal from "../components/UserFormModal";
+import PageHeader from "../components/ui/PageHeader";
+import Button from "../components/ui/Button";
+import Table, { Th, Tr } from "../components/ui/Table";
+import { TableSkeleton } from "../components/ui/Skeleton";
+import EmptyState from "../components/ui/EmptyState";
 import { getUsers, createUser, updateUser, deleteUser } from "../services/userService";
 
 const ROLE_LABELS = {
@@ -62,70 +67,96 @@ export default function Users() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Utilisateurs</h1>
-          <p className="text-gray-500 mt-1">Gestion des comptes administrateurs et responsables</p>
-        </div>
-        <button
-          onClick={handleCreate}
-          className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-medium"
-        >
-          <Plus size={18} />
-          Nouvel utilisateur
-        </button>
-      </div>
+      <PageHeader
+        title="Utilisateurs"
+        subtitle="Gestion des comptes administrateurs et responsables"
+        action={
+          <Button icon={Plus} onClick={handleCreate}>
+            Nouvel utilisateur
+          </Button>
+        }
+      />
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
+      <Table>
+        <thead className="bg-gray-50/80 border-b border-gray-200">
+          <tr>
+            <Th className="text-left lg:px-6 lg:py-4 lg:text-sm">Nom</Th>
+            <Th className="text-left lg:px-6 lg:py-4 lg:text-sm">Email</Th>
+            <Th className="text-left lg:px-6 lg:py-4 lg:text-sm">Rôle</Th>
+            <Th className="text-right lg:px-6 lg:py-4 lg:text-sm">Actions</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {loading ? (
+            <TableSkeleton rows={5} cols={4} />
+          ) : users.length === 0 ? (
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Nom</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Email</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Rôle</th>
-              <th className="text-right px-4 py-3 font-medium text-gray-600">Actions</th>
+              <td colSpan={4}>
+                <EmptyState icon={UsersIcon} title="Aucun utilisateur" />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={4} className="text-center py-8 text-gray-400">Chargement...</td>
-              </tr>
-            ) : (
-              users.map((u) => (
-                <tr key={u.id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-800">
-                    {u.nom} {u.id === currentUser.id && <span className="text-xs text-gray-400">(vous)</span>}
-                  </td>
-                  <td className="px-4 py-3 text-gray-600">{u.email}</td>
-                  <td className="px-4 py-3">
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      u.role === "admin" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-700"
-                    }`}>
-                      {ROLE_LABELS[u.role]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-2">
-                      <button onClick={() => handleEdit(u)} className="text-gray-400 hover:text-green-700">
-                        <Pencil size={16} />
-                      </button>
-                      <button onClick={() => handleDelete(u.id)} className="text-gray-400 hover:text-red-600">
-                        <Trash2 size={16} />
-                      </button>
+          ) : (
+            users.map((u, i) => (
+              <Tr key={u.id} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                <td className="px-4 py-3 lg:px-6 lg:py-4 lg:text-[15px] font-medium text-gray-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center overflow-hidden text-xs font-bold shrink-0">
+                      {u.photo ? (
+                        <img
+                          src={`http://127.0.0.1:8000${u.photo}`}
+                          alt={u.nom}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        u.nom?.charAt(0).toUpperCase()
+                      )}
                     </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                    <span>
+                      {u.nom} {u.id === currentUser.id && <span className="text-xs text-gray-400">(vous)</span>}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-4 py-3 lg:px-6 lg:py-4 lg:text-[15px] text-gray-600">{u.email}</td>
+                <td className="px-4 py-3 lg:px-6 lg:py-4 lg:text-[15px]">
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-medium ring-1 ring-inset ${
+                      u.role === "admin"
+                        ? "bg-brand-50 text-brand-700 ring-brand-200"
+                        : "bg-gray-100 text-gray-700 ring-gray-200"
+                    }`}
+                  >
+                    {ROLE_LABELS[u.role]}
+                  </span>
+                </td>
+                <td className="px-4 py-3 lg:px-6 lg:py-4 lg:text-[15px]">
+                  <div className="flex justify-end gap-1">
+                    <button
+                      onClick={() => handleEdit(u)}
+                      className="text-gray-400 hover:text-brand-700 hover:bg-brand-50 rounded-md p-1.5 transition-all hover:scale-110 active:scale-90"
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(u.id)}
+                      className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md p-1.5 transition-all hover:scale-110 active:scale-90"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </td>
+              </Tr>
+            ))
+          )}
+        </tbody>
+      </Table>
 
       {modalOpen && (
         <UserFormModal
           user={editingUser}
-          onClose={() => setModalOpen(false)}
+          onClose={() => {
+            setModalOpen(false);
+            load();
+          }}
           onSubmit={handleSubmit}
         />
       )}

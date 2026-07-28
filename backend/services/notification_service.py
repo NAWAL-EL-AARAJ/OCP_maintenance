@@ -3,7 +3,7 @@ from models.notification import Notification
 from models.user import User, RoleEnum
 from emails.email_sender import send_alert_email
 
-async def create_notification(db: Session, message: str, user_id: int = None):
+async def create_notification(db: Session, message: str, user_id: int = None, email_details: dict = None):
     """Si user_id est None, notifie tous les admins (base + email)."""
     if user_id:
       notif = Notification(user_id=user_id, message=message)
@@ -12,7 +12,7 @@ async def create_notification(db: Session, message: str, user_id: int = None):
       user = db.query(User).filter(User.id == user_id).first()
       if user:
         try:
-            await send_alert_email(user.email, "⚠️ Alerte Maintenance Prédictive", message)
+            await send_alert_email(user.email, "⚠️ Alerte Maintenance Prédictive", message, email_details)
         except Exception as e:
             print(f"Erreur envoi email à {user.email}: {e}")
     else:
@@ -22,7 +22,7 @@ async def create_notification(db: Session, message: str, user_id: int = None):
         db.commit()
         for admin in admins:
             try:
-                await send_alert_email(admin.email, "⚠️ Alerte Maintenance Prédictive", message)
+                await send_alert_email(admin.email, "⚠️ Alerte Maintenance Prédictive", message, email_details)
             except Exception as e:
                 print(f"Erreur envoi email à {admin.email}: {e}")
 

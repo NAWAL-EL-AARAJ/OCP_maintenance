@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { Field, Input } from "../components/ui/Field";
+import Button from "../components/ui/Button";
+import Alert from "../components/ui/Alert";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -18,62 +21,56 @@ export default function Login() {
       await login(email, password);
       navigate("/dashboard");
     } catch (err) {
-      setError("Email ou mot de passe incorrect");
+      setError(err.response?.data?.detail || "Une erreur est survenue, réessayez plus tard");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md border-t-4 border-green-700">
+    <div className="relative min-h-screen flex items-center justify-center bg-gray-50 p-4 overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-20 -left-20 w-80 h-80 rounded-full bg-brand-200/40 blur-3xl animate-float" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-brand-300/30 blur-3xl animate-float-slow" />
+      </div>
+
+      <div className="relative z-10 bg-white p-8 rounded-2xl shadow-lifted w-full max-w-md border-t-4 border-brand-700 animate-scale-in">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-800">OCP Maintenance Prédictive</h1>
+          <img
+            src="/images/logo.png"
+            alt="OCP"
+            className="w-14 h-14 mx-auto mb-4 rounded-xl shadow-soft transition-transform duration-300 hover:rotate-6 hover:scale-105 object-cover"
+          />
+          <h1 className="text-2xl font-bold text-gray-800 tracking-tight">OCP Maintenance Prédictive</h1>
           <p className="text-gray-500 text-sm mt-1">Connectez-vous à votre espace</p>
         </div>
 
-        {error && (
-          <div className="bg-red-50 text-red-700 text-sm p-3 rounded-lg mb-4">
-            {error}
-          </div>
-        )}
+        {error && <Alert type="error" className="mb-4">{error}</Alert>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Email
-            </label>
-            <input
+          <Field label="Email">
+            <Input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
               placeholder="admin@ocp.com"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Mot de passe
-            </label>
-            <input
+          <Field label="Mot de passe">
+            <Input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
               placeholder="••••••••"
             />
-          </div>
+          </Field>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-green-700 hover:bg-green-800 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50"
-          >
+          <Button type="submit" loading={loading} fullWidth>
             {loading ? "Connexion..." : "Se connecter"}
-          </button>
+          </Button>
         </form>
       </div>
     </div>

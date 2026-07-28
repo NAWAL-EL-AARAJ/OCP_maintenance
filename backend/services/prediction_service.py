@@ -1,10 +1,10 @@
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from models.prediction import Prediction
 from models.machine import Machine
 from schemas.prediction import PredictionCreate
 from ml.predictor import predict
 from services.notification_service import create_notification
-from config import settings
 from services.report_service import create_report_for_prediction
 from models.user import User
 
@@ -43,35 +43,35 @@ async def create_prediction(db: Session, data: PredictionCreate, user_id: int):
 
     create_report_for_prediction(db, prediction)
 
-    if result["probabilite"] > settings.seuil_alerte:
+    if result["etat"] == "Critique":
      message = f"⚠️ Alerte : machine {machine.nom if machine else data.machine_id} en état '{result['etat']}' (probabilité {result['probabilite']})"
-     await create_notification(db, message)
+     email_details = {
+        "machine": machine.nom if machine else str(data.machine_id),
+        "numero": machine.numero if machine else "N/A",
+        "site": machine.site if machine else "N/A",
+        "etat": result["etat"],
+        "probabilite": result["probabilite"],
+        "recommandations": result["recommandations"],
+        "date": prediction.created_at.strftime("%d/%m/%Y à %H:%M"),
+     }
+     await create_notification(db, message, email_details=email_details)
      # Notifie aussi l'utilisateur qui a lancé la prédiction, s'il n'est pas déjà admin
      user = db.query(User).filter(User.id == user_id).first()
      if user and user.role != "admin":
-        await create_notification(db, message, user_id=user.id)
+        await create_notification(db, message, user_id=user.id, email_details=email_details)
 
     return prediction
 
-    # Met à jour l'état de la machine
-    machine = db.query(Machine).filter(Machine.id == data.machine_id).first()
-    if machine:
-        machine.etat = result["etat"]
-        db.commit()
-
-    # Alerte si probabilité dépasse le seuil
-    if result["probabilite"] > settings.seuil_alerte:
-        message = f"⚠️ Alerte : machine {machine.nom if machine else data.machine_id} en état '{result['etat']}' (probabilité {result['probabilite']})"
-        create_notification(db, message)
-
-    return prediction
-
-def get_predictions(db: Session, machine_id: int = None, etat: str = None):
+def get_predictions(db: Session, machine_id: int = None, etat: str = None, mois: str = None, annee: str = None):
     query = db.query(Prediction)
     if machine_id:
         query = query.filter(Prediction.machine_id == machine_id)
     if etat:
         query = query.filter(Prediction.etat == etat)
+    if mois:
+        query = query.filter(func.strftime("%m", Prediction.created_at) == mois)
+    if annee:
+        query = query.filter(func.strftime("%Y", Prediction.created_at) == annee)
     return query.order_by(Prediction.created_at.desc()).all()
 
 def get_prediction_by_id(db: Session, prediction_id: int):

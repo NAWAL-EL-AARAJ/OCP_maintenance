@@ -9,6 +9,7 @@ class Report(Base):
     id = Column(Integer, primary_key=True, index=True)
     prediction_id = Column(Integer, ForeignKey("predictions.id"), unique=True, nullable=False)
     fichier_path = Column(String, nullable=False)
+    nom = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     prediction = relationship("Prediction", back_populates="report")

@@ -3,6 +3,11 @@ import { Activity, CheckCircle, AlertTriangle, AlertOctagon } from "lucide-react
 import { getMachines } from "../services/machineService";
 import { createPrediction } from "../services/predictionService";
 import EtatBadge from "../components/EtatBadge";
+import PageHeader from "../components/ui/PageHeader";
+import Card from "../components/ui/Card";
+import { Field, Input, Select } from "../components/ui/Field";
+import Button from "../components/ui/Button";
+import Alert from "../components/ui/Alert";
 
 const EMPTY_FORM = {
   machine_id: "",
@@ -15,8 +20,14 @@ const EMPTY_FORM = {
 
 const ETAT_ICONS = {
   "Bon état": CheckCircle,
-  "Surveillance": AlertTriangle,
-  "Critique": AlertOctagon,
+  Surveillance: AlertTriangle,
+  Critique: AlertOctagon,
+};
+
+const ETAT_ICON_STYLES = {
+  "Bon état": "bg-green-100 text-green-700",
+  Surveillance: "bg-orange-100 text-orange-700",
+  Critique: "bg-red-100 text-red-700",
 };
 
 export default function NewPrediction() {
@@ -65,124 +76,102 @@ export default function NewPrediction() {
   const Icon = result ? ETAT_ICONS[result.etat] : null;
 
   return (
-    <div className="max-w-2xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Nouvelle prédiction</h1>
-        <p className="text-gray-500 mt-1">Analyse de l'état d'une machine à partir des données capteurs</p>
-      </div>
+    <div>
+      <PageHeader
+        title="Nouvelle prédiction"
+        subtitle="Analyse de l'état d'une machine à partir des données capteurs"
+      />
 
       {!result ? (
-        <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
-          {error && (
-            <div className="bg-red-50 text-red-700 text-sm p-3 rounded-lg">{error}</div>
-          )}
+        <Card>
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {error && <Alert type="error">{error}</Alert>}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Machine</label>
-            <select
-              name="machine_id"
-              value={form.machine_id}
-              onChange={handleChange}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
+            <Field label="Machine" className="lg:max-w-md">
+              <Select name="machine_id" value={form.machine_id} onChange={handleChange} required>
+                <option value="">Sélectionner une machine</option>
+                {machines.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nom} ({m.numero})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <Field label="Température (°C)">
+                <Input
+                  type="number"
+                  step="0.1"
+                  name="temperature"
+                  value={form.temperature}
+                  onChange={handleChange}
+                  required
+                />
+              </Field>
+
+              <Field label="Vibration (mm/s)">
+                <Input
+                  type="number"
+                  step="0.1"
+                  name="vibration"
+                  value={form.vibration}
+                  onChange={handleChange}
+                  required
+                />
+              </Field>
+
+              <Field label="Pression (bar)">
+                <Input
+                  type="number"
+                  step="0.1"
+                  name="pression"
+                  value={form.pression}
+                  onChange={handleChange}
+                  required
+                />
+              </Field>
+
+              <Field label="Heures de fonctionnement">
+                <Input
+                  type="number"
+                  step="1"
+                  name="heures_fonctionnement"
+                  value={form.heures_fonctionnement}
+                  onChange={handleChange}
+                  required
+                />
+              </Field>
+
+              <Field label="Régime horaire">
+                <Input
+                  type="number"
+                  step="0.1"
+                  name="regime_horaire"
+                  value={form.regime_horaire}
+                  onChange={handleChange}
+                  required
+                />
+              </Field>
+            </div>
+
+            <Button
+              type="submit"
+              icon={Activity}
+              loading={loading}
+              fullWidth
+              className="lg:flex lg:w-auto lg:mx-auto lg:px-10"
             >
-              <option value="">Sélectionner une machine</option>
-              {machines.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nom} ({m.numero})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Température (°C)</label>
-              <input
-                type="number"
-                step="0.1"
-                name="temperature"
-                value={form.temperature}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Vibration (mm/s)</label>
-              <input
-                type="number"
-                step="0.1"
-                name="vibration"
-                value={form.vibration}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Pression (bar)</label>
-              <input
-                type="number"
-                step="0.1"
-                name="pression"
-                value={form.pression}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Heures de fonctionnement</label>
-              <input
-                type="number"
-                step="1"
-                name="heures_fonctionnement"
-                value={form.heures_fonctionnement}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-              />
-            </div>
-
-            <div className="col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Régime horaire</label>
-              <input
-                type="number"
-                step="0.1"
-                name="regime_horaire"
-                value={form.regime_horaire}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50"
-          >
-            <Activity size={18} />
-            {loading ? "Analyse en cours..." : "Lancer la prédiction"}
-          </button>
-        </form>
+              {loading ? "Analyse en cours..." : "Lancer la prédiction"}
+            </Button>
+          </form>
+        </Card>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
+        <Card className="max-w-2xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
             {Icon && (
               <div
-                className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                  result.etat === "Bon état"
-                    ? "bg-green-100 text-green-700"
-                    : result.etat === "Surveillance"
-                    ? "bg-orange-100 text-orange-700"
-                    : "bg-red-100 text-red-700"
-                }`}
+                className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${ETAT_ICON_STYLES[result.etat]}`}
               >
                 <Icon size={26} />
               </div>
@@ -204,13 +193,10 @@ export default function NewPrediction() {
             </div>
           </div>
 
-          <button
-            onClick={handleReset}
-            className="w-full bg-green-700 hover:bg-green-800 text-white font-medium py-2.5 rounded-lg transition"
-          >
+          <Button onClick={handleReset} fullWidth>
             Nouvelle prédiction
-          </button>
-        </div>
+          </Button>
+        </Card>
       )}
     </div>
   );

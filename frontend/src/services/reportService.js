@@ -5,6 +5,15 @@ export const getReports = async () => {
   return response.data;
 };
 
+export const renameReport = async (id, nom) => {
+  const response = await api.put(`/reports/${id}`, { nom });
+  return response.data;
+};
+
+export const deleteReport = async (id) => {
+  await api.delete(`/reports/${id}`);
+};
+
 export const downloadReport = async (id) => {
   const response = await api.get(`/reports/${id}/download`, {
     responseType: "blob",

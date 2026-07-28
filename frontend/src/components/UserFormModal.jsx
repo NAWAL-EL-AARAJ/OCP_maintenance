@@ -1,5 +1,10 @@
-import { useState, useEffect } from "react";
-import { X } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Camera } from "lucide-react";
+import Modal from "./ui/Modal";
+import { Field, Input, Select } from "./ui/Field";
+import Button from "./ui/Button";
+import Alert from "./ui/Alert";
+import { uploadUserPhoto } from "../services/userService";
 
 const EMPTY_FORM = {
   nom: "",
@@ -12,18 +17,40 @@ export default function UserFormModal({ user, onClose, onSubmit }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [photo, setPhoto] = useState(user?.photo || null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const fileInputRef = useRef(null);
   const isEdit = !!user;
 
   useEffect(() => {
     if (user) {
       setForm({ nom: user.nom, email: user.email, password: "", role: user.role });
+      setPhoto(user.photo || null);
     } else {
       setForm(EMPTY_FORM);
+      setPhoto(null);
     }
   }, [user]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handlePhotoClick = () => fileInputRef.current?.click();
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file || !user) return;
+    setUploadingPhoto(true);
+    setError("");
+    try {
+      const data = await uploadUserPhoto(user.id, file);
+      setPhoto(data.photo);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Erreur lors de l'envoi de la photo");
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -44,90 +71,83 @@ export default function UserFormModal({ user, onClose, onSubmit }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-gray-800">
-            {isEdit ? "Modifier l'utilisateur" : "Nouvel utilisateur"}
-          </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X size={20} />
-          </button>
-        </div>
+    <Modal title={isEdit ? "Modifier l'utilisateur" : "Nouvel utilisateur"} onClose={onClose}>
+      {error && <Alert type="error" className="mb-4">{error}</Alert>}
 
-        {error && (
-          <div className="bg-red-50 text-red-700 text-sm p-3 rounded-lg mb-4">{error}</div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
-            <input
-              name="nom"
-              value={form.nom}
-              onChange={handleChange}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              name="email"
-              value={form.email}
-              onChange={handleChange}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            />
-          </div>
-
-          {!isEdit && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
-              <input
-                type="password"
-                name="password"
-                value={form.password}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-              />
+      {isEdit && (
+        <div className="flex items-center gap-4 mb-4 pb-4 border-b border-gray-100">
+          <div className="relative shrink-0">
+            <div className="w-16 h-16 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center overflow-hidden text-xl font-bold border-2 border-brand-100">
+              {photo ? (
+                <img
+                  src={`http://127.0.0.1:8000${photo}`}
+                  alt={user.nom}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                user.nom?.charAt(0).toUpperCase()
+              )}
             </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Rôle</label>
-            <select
-              name="role"
-              value={form.role}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-700"
-            >
-              <option value="maintenance">Responsable Maintenance</option>
-              <option value="admin">Administrateur</option>
-            </select>
-          </div>
-
-          <div className="flex gap-3 pt-2">
             <button
               type="button"
-              onClick={onClose}
-              className="flex-1 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50"
+              onClick={handlePhotoClick}
+              disabled={uploadingPhoto}
+              className="absolute -bottom-1 -right-1 bg-brand-700 hover:bg-brand-800 text-white p-1.5 rounded-full border-2 border-white transition-all hover:scale-110 active:scale-90"
             >
-              Annuler
+              <Camera size={13} />
             </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 py-2 rounded-lg bg-green-700 text-white hover:bg-green-800 disabled:opacity-50"
-            >
-              {loading ? "Enregistrement..." : "Enregistrer"}
-            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoChange}
+              className="hidden"
+            />
           </div>
-        </form>
-      </div>
-    </div>
+          <div>
+            <p className="text-sm font-medium text-gray-700">Photo de profil</p>
+            <p className="text-xs text-gray-400">{uploadingPhoto ? "Envoi en cours..." : "Clique sur l'appareil photo pour la changer"}</p>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <Field label="Nom">
+          <Input name="nom" value={form.nom} onChange={handleChange} required />
+        </Field>
+
+        <Field label="Email">
+          <Input type="email" name="email" value={form.email} onChange={handleChange} required />
+        </Field>
+
+        {!isEdit && (
+          <Field label="Mot de passe">
+            <Input
+              type="password"
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              required
+            />
+          </Field>
+        )}
+
+        <Field label="Rôle">
+          <Select name="role" value={form.role} onChange={handleChange}>
+            <option value="maintenance">Responsable Maintenance</option>
+            <option value="admin">Administrateur</option>
+          </Select>
+        </Field>
+
+        <div className="flex gap-3 pt-2">
+          <Button type="button" variant="secondary" onClick={onClose} fullWidth>
+            Annuler
+          </Button>
+          <Button type="submit" loading={loading} fullWidth>
+            {loading ? "Enregistrement..." : "Enregistrer"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

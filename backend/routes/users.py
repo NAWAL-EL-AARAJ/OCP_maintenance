@@ -106,6 +106,31 @@ def upload_my_photo(
 
     return {"photo": photo_url}
 
+@router.post("/{user_id}/photo")
+def upload_user_photo(
+    user_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(["admin"]))
+):
+    user = user_service.get_user_by_id(db, user_id)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Utilisateur non trouvé")
+
+    ext = file.filename.split(".")[-1]
+    filename = f"user_{user.id}_{uuid.uuid4().hex[:8]}.{ext}"
+    filepath = os.path.join(UPLOAD_DIR, filename)
+
+    with open(filepath, "wb") as f:
+        f.write(file.file.read())
+
+    photo_url = f"/static/uploads/{filename}"
+    user.photo = photo_url
+    db.commit()
+    db.refresh(user)
+
+    return {"photo": photo_url}
+
 @router.put("/me/profile", response_model=UserOut)
 def update_my_profile(
     data: ProfileUpdate,

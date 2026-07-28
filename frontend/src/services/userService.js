@@ -27,3 +27,12 @@ export const uploadPhoto = async (file) => {
   });
   return response.data;
 };
+
+export const uploadUserPhoto = async (userId, file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await api.post(`/users/${userId}/photo`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data;
+};

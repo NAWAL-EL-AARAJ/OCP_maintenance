@@ -27,10 +27,12 @@ async def create_prediction(
 def list_predictions(
     machine_id: Optional[int] = None,
     etat: Optional[str] = None,
+    mois: Optional[str] = None,
+    annee: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(["admin", "maintenance"]))
 ):
-    return prediction_service.get_predictions(db, machine_id, etat)
+    return prediction_service.get_predictions(db, machine_id, etat, mois, annee)
 
 @router.get("/{prediction_id}", response_model=PredictionOut)
 def get_prediction(
