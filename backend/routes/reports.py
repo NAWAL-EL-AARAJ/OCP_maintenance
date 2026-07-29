@@ -35,7 +35,7 @@ def rename_report(
 def delete_report(
     report_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(["admin", "maintenance"]))
+    current_user: User = Depends(require_role(["admin"]))
 ):
     report = report_service.delete_report(db, report_id)
     if not report:

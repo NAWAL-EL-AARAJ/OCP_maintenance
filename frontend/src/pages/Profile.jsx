@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { Camera } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import api from "../services/api";
+import api, { API_BASE_URL } from "../services/api";
 import { uploadPhoto } from "../services/userService";
 import PageHeader from "../components/ui/PageHeader";
 import Card, { CardHeader } from "../components/ui/Card";
@@ -81,7 +81,7 @@ export default function Profile() {
           <div className="w-28 h-28 rounded-full bg-brand-100 flex items-center justify-center overflow-hidden border-4 border-brand-700 shadow-card">
             {user?.photo ? (
               <img
-                src={`http://127.0.0.1:8000${user.photo}`}
+                src={`${API_BASE_URL}${user.photo}`}
                 alt="avatar"
                 className="w-full h-full object-cover"
               />

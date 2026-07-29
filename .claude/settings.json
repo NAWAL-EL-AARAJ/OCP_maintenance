@@ -4,7 +4,16 @@
       "Bash(curl -sf http://localhost:5173)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://127.0.0.1:8000/docs --max-time 3)",
       "Bash(curl -s -X POST http://127.0.0.1:8000/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"test@test.com\",\"password\":\"test\"}' --max-time 3)",
-      "Bash(python -c ' *)"
+      "Bash(python -c ' *)",
+      "Bash(curl -s -o /dev/null -w \"5173 status: %{http_code}\\\\n\" http://localhost:5173/ --max-time 3)",
+      "Bash(powershell -NoProfile -Command ' *)",
+      "Bash(higgsfield --version)",
+      "Bash(higgsfield account *)",
+      "Read(//c/Users/azerty/AppData/Roaming/npm/**)",
+      "Read(//c/Users/azerty/AppData/Roaming/npm/node_modules/node/bin/**)",
+      "Read(//c/Users/azerty/AppData/Roaming/npm/node_modules/node/bin//**)",
+      "Bash(node \"/c/Users/azerty/AppData/Roaming/npm/node_modules/@higgsfield/cli/bin/higgsfield.js\" --version)",
+      "Bash(node \"/c/Users/azerty/AppData/Roaming/npm/node_modules/@higgsfield/cli/bin/higgsfield.js\" account status)"
     ]
   }
 }

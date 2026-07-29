@@ -1,12 +1,15 @@
 import { useState, useEffect } from "react";
 import { Download, FileText, Pencil, Trash2, Check, X } from "lucide-react";
 import { getReports, downloadReport, renameReport, deleteReport } from "../services/reportService";
+import { useAuth } from "../context/AuthContext";
 import PageHeader from "../components/ui/PageHeader";
 import Table, { Th, Tr } from "../components/ui/Table";
 import { TableSkeleton } from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
 
 export default function Reports() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
@@ -136,13 +139,15 @@ export default function Reports() {
                         >
                           <Pencil size={16} />
                         </button>
-                        <button
-                          onClick={() => handleDelete(r.id)}
-                          title="Supprimer"
-                          className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md p-1.5 transition-all hover:scale-110 active:scale-90"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        {isAdmin && (
+                          <button
+                            onClick={() => handleDelete(r.id)}
+                            title="Supprimer"
+                            className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md p-1.5 transition-all hover:scale-110 active:scale-90"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                         <button
                           onClick={() => handleDownload(r.id)}
                           disabled={downloadingId === r.id}

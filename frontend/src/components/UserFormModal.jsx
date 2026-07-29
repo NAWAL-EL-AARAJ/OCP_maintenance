@@ -5,6 +5,7 @@ import { Field, Input, Select } from "./ui/Field";
 import Button from "./ui/Button";
 import Alert from "./ui/Alert";
 import { uploadUserPhoto } from "../services/userService";
+import { API_BASE_URL } from "../services/api";
 
 const EMPTY_FORM = {
   nom: "",
@@ -80,7 +81,7 @@ export default function UserFormModal({ user, onClose, onSubmit }) {
             <div className="w-16 h-16 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center overflow-hidden text-xl font-bold border-2 border-brand-100">
               {photo ? (
                 <img
-                  src={`http://127.0.0.1:8000${photo}`}
+                  src={`${API_BASE_URL}${photo}`}
                   alt={user.nom}
                   className="w-full h-full object-cover"
                 />

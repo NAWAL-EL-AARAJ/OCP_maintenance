@@ -1,7 +1,12 @@
 import axios from "axios";
 
+// En local ça pointe vers le backend sur la même machine. Si tu accèdes au
+// front via un lien partagé (devtunnel, ngrok...), mets l'URL publique du
+// backend dans frontend/.env : VITE_API_URL=https://ton-tunnel-backend
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000",
+  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },

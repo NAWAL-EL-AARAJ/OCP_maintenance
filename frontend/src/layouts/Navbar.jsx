@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, User as UserIcon, LogOut, Menu } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { API_BASE_URL } from "../services/api";
 
 const ROLE_LABELS = {
   admin: "Administrateur",
@@ -30,7 +31,7 @@ export default function Navbar({ sidebarOpen, onToggleSidebar }) {
     >
       {user?.photo ? (
         <img
-          src={`http://127.0.0.1:8000${user.photo}`}
+          src={`${API_BASE_URL}${user.photo}`}
           alt="avatar"
           className="w-full h-full object-cover"
         />

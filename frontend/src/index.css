@@ -71,6 +71,22 @@
       background-position: 100% 50%;
     }
   }
+  @keyframes mote {
+    0% {
+      opacity: 0;
+      transform: translateY(30px) scale(0.5);
+    }
+    12% {
+      opacity: 0.8;
+    }
+    55% {
+      opacity: 0.5;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-140px) scale(1.1);
+    }
+  }
 }
 
 @layer base {

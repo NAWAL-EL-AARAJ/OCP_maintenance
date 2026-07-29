@@ -8,6 +8,7 @@ import Table, { Th, Tr } from "../components/ui/Table";
 import { TableSkeleton } from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
 import { getUsers, createUser, updateUser, deleteUser } from "../services/userService";
+import { API_BASE_URL } from "../services/api";
 
 const ROLE_LABELS = {
   admin: "Administrateur",
@@ -103,7 +104,7 @@ export default function Users() {
                     <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center overflow-hidden text-xs font-bold shrink-0">
                       {u.photo ? (
                         <img
-                          src={`http://127.0.0.1:8000${u.photo}`}
+                          src={`${API_BASE_URL}${u.photo}`}
                           alt={u.nom}
                           className="w-full h-full object-cover"
                         />
