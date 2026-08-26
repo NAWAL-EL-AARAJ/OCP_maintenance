@@ -1,0 +1,214 @@
+<mxfile host="65bd71144e">
+    <diagram name="Diagramme de classes" id="class-ocp-1">
+        <mxGraphModel dx="730" dy="419" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="720" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title1" value="Diagramme de Classes — OCP Maintenance Prédictive" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#0f6b47;" parent="1" vertex="1">
+                    <mxGeometry x="20" y="10" width="1160" height="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="clsUser" value="User" style="swimlane;html=1;fontStyle=1;align=center;verticalAlign=middle;startSize=30;collapsible=0;marginBottom=0;swimlaneFillColor=#ffffff;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="100" width="240" height="198" as="geometry"/>
+                </mxCell>
+                <mxCell id="u1" value="+ id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsUser" vertex="1">
+                    <mxGeometry y="30" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="u2" value="+ nom : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsUser" vertex="1">
+                    <mxGeometry y="54" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="u3" value="+ email : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsUser" vertex="1">
+                    <mxGeometry y="78" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="u4" value="- hashed_password : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsUser" vertex="1">
+                    <mxGeometry y="102" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="u5" value="+ role : RoleEnum" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsUser" vertex="1">
+                    <mxGeometry y="126" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="u6" value="+ photo : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsUser" vertex="1">
+                    <mxGeometry y="150" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="u7" value="+ created_at : datetime" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsUser" vertex="1">
+                    <mxGeometry y="174" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="clsMachine" value="Machine" style="swimlane;html=1;fontStyle=1;align=center;verticalAlign=middle;startSize=30;collapsible=0;marginBottom=0;swimlaneFillColor=#ffffff;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="340" y="100" width="240" height="198" as="geometry"/>
+                </mxCell>
+                <mxCell id="m1" value="+ id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsMachine" vertex="1">
+                    <mxGeometry y="30" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="m2" value="+ nom : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsMachine" vertex="1">
+                    <mxGeometry y="54" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="m3" value="+ type : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsMachine" vertex="1">
+                    <mxGeometry y="78" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="m4" value="+ numero : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsMachine" vertex="1">
+                    <mxGeometry y="102" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="m5" value="+ site : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsMachine" vertex="1">
+                    <mxGeometry y="126" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="m6" value="+ date_installation : datetime" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsMachine" vertex="1">
+                    <mxGeometry y="150" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="m7" value="+ etat : EtatMachineEnum" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsMachine" vertex="1">
+                    <mxGeometry y="174" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="clsPrediction" value="Prediction" style="swimlane;html=1;fontStyle=1;align=center;verticalAlign=middle;startSize=30;collapsible=0;marginBottom=0;swimlaneFillColor=#ffffff;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="620" y="100" width="260" height="318" as="geometry"/>
+                </mxCell>
+                <mxCell id="p1" value="+ id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="30" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p2" value="+ machine_id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="54" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p3" value="+ user_id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="78" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p4" value="+ temperature : float" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="102" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p5" value="+ vibration : float" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="126" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p6" value="+ pression : float" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="150" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p7" value="+ heures_fonctionnement : float" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="174" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p8" value="+ regime_horaire : float" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="198" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p9" value="+ etat : EtatMachineEnum" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="222" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p10" value="+ probabilite : float" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="246" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p11" value="+ recommandations : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="270" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="p12" value="+ created_at : datetime" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsPrediction" vertex="1">
+                    <mxGeometry y="294" width="260" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="clsReport" value="Report" style="swimlane;html=1;fontStyle=1;align=center;verticalAlign=middle;startSize=30;collapsible=0;marginBottom=0;swimlaneFillColor=#ffffff;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="920" y="100" width="220" height="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="r1" value="+ id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsReport" vertex="1">
+                    <mxGeometry y="30" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="r2" value="+ prediction_id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsReport" vertex="1">
+                    <mxGeometry y="54" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="r3" value="+ fichier_path : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsReport" vertex="1">
+                    <mxGeometry y="78" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="r4" value="+ nom : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsReport" vertex="1">
+                    <mxGeometry y="102" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="r5" value="+ created_at : datetime" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsReport" vertex="1">
+                    <mxGeometry y="126" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="clsNotif" value="Notification" style="swimlane;html=1;fontStyle=1;align=center;verticalAlign=middle;startSize=30;collapsible=0;marginBottom=0;swimlaneFillColor=#ffffff;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="480" width="220" height="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="n1" value="+ id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsNotif" vertex="1">
+                    <mxGeometry y="30" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="n2" value="+ user_id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsNotif" vertex="1">
+                    <mxGeometry y="54" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="n3" value="+ message : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsNotif" vertex="1">
+                    <mxGeometry y="78" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="n4" value="+ lu : bool" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsNotif" vertex="1">
+                    <mxGeometry y="102" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="n5" value="+ created_at : datetime" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsNotif" vertex="1">
+                    <mxGeometry y="126" width="220" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="clsDoc" value="Documentation" style="swimlane;html=1;fontStyle=1;align=center;verticalAlign=middle;startSize=30;collapsible=0;marginBottom=0;swimlaneFillColor=#ffffff;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="340" y="480" width="240" height="174" as="geometry"/>
+                </mxCell>
+                <mxCell id="d1" value="+ id : int" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsDoc" vertex="1">
+                    <mxGeometry y="30" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="d2" value="+ titre : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsDoc" vertex="1">
+                    <mxGeometry y="54" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="d3" value="+ description : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsDoc" vertex="1">
+                    <mxGeometry y="78" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="d4" value="+ machines_utilisees : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsDoc" vertex="1">
+                    <mxGeometry y="102" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="d5" value="+ image_url : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsDoc" vertex="1">
+                    <mxGeometry y="126" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="d6" value="+ recommandations : string" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsDoc" vertex="1">
+                    <mxGeometry y="150" width="240" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="clsRole" value="«enumeration»&#xa;RoleEnum" style="swimlane;html=1;fontStyle=1;align=center;verticalAlign=middle;startSize=44;collapsible=0;marginBottom=0;swimlaneFillColor=#ffffff;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" parent="1" vertex="1">
+                    <mxGeometry x="640" y="480" width="180" height="92" as="geometry"/>
+                </mxCell>
+                <mxCell id="ro1" value="admin" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsRole" vertex="1">
+                    <mxGeometry y="44" width="180" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="ro2" value="maintenance" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsRole" vertex="1">
+                    <mxGeometry y="68" width="180" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="clsEtat" value="«enumeration»&#xa;EtatMachineEnum" style="swimlane;html=1;fontStyle=1;align=center;verticalAlign=middle;startSize=44;collapsible=0;marginBottom=0;swimlaneFillColor=#ffffff;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" parent="1" vertex="1">
+                    <mxGeometry x="880" y="480" width="200" height="116" as="geometry"/>
+                </mxCell>
+                <mxCell id="et1" value="Bon état" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsEtat" vertex="1">
+                    <mxGeometry y="44" width="200" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="et2" value="Surveillance" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsEtat" vertex="1">
+                    <mxGeometry y="68" width="200" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="et3" value="Critique" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" parent="clsEtat" vertex="1">
+                    <mxGeometry y="92" width="200" height="24" as="geometry"/>
+                </mxCell>
+                <mxCell id="rel1" value="réalise  (1 — 0..*)" style="html=1;endArrow=none;fontSize=10;strokeColor=#333333;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.839;exitY=-0.02;exitDx=0;exitDy=0;exitPerimeter=0;" parent="1" source="clsUser" target="clsPrediction" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="260" y="80" as="sourcePoint"/>
+                        <mxPoint x="630" y="100" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="261" y="60"/>
+                            <mxPoint x="740" y="60"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="rel2" value="reçoit  (1 — 0..*)" style="html=1;endArrow=none;fontSize=10;strokeColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="clsUser" target="clsNotif" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="rel3" value="concerne  (1 — 0..*)" style="html=1;endArrow=none;fontSize=10;strokeColor=#333333;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" parent="1" source="clsMachine" target="clsPrediction" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="rel4" value="génère  (1 — 0..1)" style="html=1;endArrow=none;fontSize=10;strokeColor=#333333;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.4;entryDx=0;entryDy=0;" parent="1" source="clsPrediction" target="clsReport" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="rel5" value="«type»" style="html=1;endArrow=open;dashed=1;fontSize=9;strokeColor=#999999;fontColor=#999999;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="clsUser" target="clsRole" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="370" y="360"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="rel6" value="«type»" style="html=1;endArrow=open;dashed=1;fontSize=9;strokeColor=#999999;fontColor=#999999;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" parent="1" source="m7" target="clsEtat" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="620" y="430"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="rel7" value="«type»" style="html=1;endArrow=open;dashed=1;fontSize=9;strokeColor=#999999;fontColor=#999999;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="clsPrediction" target="clsEtat" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

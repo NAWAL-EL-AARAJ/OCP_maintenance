@@ -17,7 +17,6 @@ import {
   FlaskConical,
   Layers,
   Gauge,
-  ImageIcon,
   ChevronDown,
 } from "lucide-react";
 import Card, { CardHeader } from "./ui/Card";
@@ -277,7 +276,7 @@ export default function PhosphateOverview() {
                       </div>
                     )}
 
-                    {step.images && step.images.length > 0 ? (
+                    {step.images && step.images.length > 0 && (
                       step.images.length > 1 ? (
                         <div className="mt-3 grid sm:grid-cols-2 gap-3">
                           {step.images.map((src, i) => (
@@ -296,11 +295,6 @@ export default function PhosphateOverview() {
                           className="mt-3 w-full max-w-md mx-auto block rounded-lg border border-gray-200"
                         />
                       )
-                    ) : (
-                      <div className="mt-3 rounded-lg border border-dashed border-gray-300 bg-gray-50 h-24 flex items-center justify-center gap-2 text-xs text-gray-400">
-                        <ImageIcon size={16} />
-                        Photo à ajouter
-                      </div>
                     )}
                   </div>
                 )}
