@@ -8,7 +8,7 @@ class Notification(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    message = Column(String, nullable=False)
+    message = Column(String(500), nullable=False)
     lu = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Float, String, DateTime, ForeignKey, Enum
+from sqlalchemy import Column, Integer, Float, Text, DateTime, ForeignKey, Enum
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from database import Base
@@ -21,7 +21,7 @@ class Prediction(Base):
     # outputs modèle
     etat = Column(Enum(EtatMachineEnum), nullable=False)
     probabilite = Column(Float, nullable=False)
-    recommandations = Column(String, nullable=True)
+    recommandations = Column(Text, nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
 
