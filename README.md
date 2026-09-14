@@ -24,8 +24,8 @@ Application web de maintenance prédictive à base d'intelligence artificielle p
 
 ## Stack technique
 
-**Frontend** : React + Vite + Tailwind CSS + React Router + Axios + Recharts + lucide-react
-**Backend** : FastAPI + SQLAlchemy + SQLite (dev) + JWT + Pydantic + Uvicorn
+**Frontend** : React + Vite + Tailwind CSS + React Router + Axios + Recharts + lucide-react + GSAP/Lenis + React Three Fiber (page À propos)
+**Backend** : FastAPI + SQLAlchemy + MySQL + JWT + Pydantic + Uvicorn
 **ML** : scikit-learn (Random Forest), pandas, joblib
 **Autres** : ReportLab (génération PDF), fastapi-mail (SMTP)
 **Environnement** : Anaconda (env `ocp-backend`, Python 3.11)
@@ -40,24 +40,26 @@ ocp-maintenance/
 │   ├── main.py, database.py, config.py, .env
 │   ├── models/            (user, machine, prediction, report, notification, documentation)
 │   ├── schemas/            (pydantic, 1 fichier par ressource)
-│   ├── routes/              (auth, machines, predictions, reports, notifications, documentation, dashboard, users)
+│   ├── routes/              (auth, machines, predictions, reports, notifications, documentation, dashboard, statistics, users)
 │   ├── services/              (logique métier)
 │   ├── auth/                    (jwt_handler, hashing, dependencies)
+│   ├── send_test_email.py         (script pour tester l'envoi SMTP)
 │   ├── ml/
 │   │   ├── predictor.py
 │   │   ├── model.pkl
 │   │   └── notebooks/
-│   │       ├── train_model_evaluation.ipynb
+│   │       ├── entrainement notebook.ipynb
 │   │       └── data/
+│   │           ├── create_data.py
 │   │           └── telemetry_synthetique.csv
 │   ├── reports/                    (pdf_generator.py, generated/)
 │   ├── emails/                      (email_sender.py)
 │   └── static/uploads/                (photos de profil)
 └── frontend/
     └── src/
-        ├── pages/    (Login, Dashboard, Machines, NewPrediction, PredictionHistory, Reports, Notifications, Documentation, Profile, Users, Statistics)
+        ├── pages/    (About, Login, Dashboard, Machines, NewPrediction, PredictionHistory, Reports, Notifications, Documentation, Profile, Users, Statistiques)
         ├── layouts/   (Sidebar, Navbar, MainLayout)
-        ├── components/ (EtatBadge, StatCard, modals CRUD)
+        ├── components/ (EtatBadge, StatCard, Hero3D, MachineDetailsModal, MachineFormModal, UserFormModal, PhosphateOverview, ui/)
         ├── services/    (api.js avec intercepteur JWT, + 1 service par ressource)
         └── context/      (AuthContext)
 ```
@@ -69,6 +71,7 @@ ocp-maintenance/
 - [Anaconda](https://www.anaconda.com/download) (Python 3.11)
 - [Node.js](https://nodejs.org/) 18+ et npm
 - Git
+- Un serveur **MySQL** (ex: [XAMPP](https://www.apachefriends.org/download.html) — plus simple pour un projet étudiant, inclut phpMyAdmin)
 
 ---
 
@@ -81,7 +84,13 @@ git clone https://github.com/NAWAL-EL-AARAJ/OCP_maintenance.git
 cd OCP_maintenance
 ```
 
-### 2. Backend
+### 2. Base de données MySQL
+
+- Démarre MySQL (dans XAMPP Control Panel : bouton **Start** sur la ligne MySQL — Apache/phpMyAdmin ne sont pas nécessaires pour faire tourner l'app, seulement pour consulter la base visuellement)
+- Crée une base vide nommée `ocp_maintenance` (via [http://localhost/phpmyadmin](http://localhost/phpmyadmin) → Databases → collation `utf8mb4_unicode_ci`)
+- Les tables sont créées automatiquement au premier lancement du backend (`Base.metadata.create_all`, dans `main.py`)
+
+### 3. Backend
 
 ```bash
 cd backend
@@ -91,16 +100,12 @@ conda create -n ocp-backend python=3.11
 conda activate ocp-backend
 
 # Installer les dépendances
-pip install -r requirements.txt --break-system-packages
+pip install -r requirements.txt
 ```
 
-⚠️ **Important** : forcer `bcrypt==4.0.1` si ce n'est pas déjà dans `requirements.txt` — les versions 5.x cassent `passlib` :
+`bcrypt==4.0.1` est déjà épinglé dans `requirements.txt` (les versions 5.x cassent `passlib`) — rien à faire de plus.
 
-```bash
-pip install bcrypt==4.0.1
-```
-
-### 3. Frontend
+### 4. Frontend
 
 ```bash
 cd ../frontend
@@ -118,23 +123,26 @@ SECRET_KEY=change-moi-en-production
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 
-DATABASE_URL=sqlite:///./ocp_maintenance.db
+DATABASE_URL=mysql+pymysql://root:@127.0.0.1:3306/ocp_maintenance
 
-SEUIL_ALERTE=0.30
+SEUIL_ALERTE=0.75
 
-# SMTP (optionnel, en cours de finalisation — voir Problèmes connus)
-MAIL_USERNAME=
-MAIL_PASSWORD=
-MAIL_FROM=
+MAIL_USERNAME=ton-adresse@gmail.com
+MAIL_PASSWORD=un-mot-de-passe-d-application-gmail
+MAIL_FROM=ton-adresse@gmail.com
 MAIL_SERVER=smtp.gmail.com
-MAIL_PORT=587
+MAIL_PORT=465
 ```
+
+> `SEUIL_ALERTE` est déclaré dans `config.py` mais **n'est actuellement utilisé nulle part dans le code** — le vrai seuil de décision qui détermine l'état "Critique" est encodé en dur dans le modèle entraîné (`SEUIL_CRITIQUE = 0.30` dans `ml/retrain_model.py`, voir [Module IA](#module-ia)). À nettoyer ou à brancher réellement plus tard.
+
+`MAIL_PASSWORD` doit être un **mot de passe d'application** Gmail (16 caractères, généré via Google Account → Sécurité → Mots de passe des applications, nécessite la validation en 2 étapes activée), pas le vrai mot de passe du compte.
 
 ---
 
 ## Lancer le projet
 
-### Backend (depuis `backend/`, env `ocp-backend` activé)
+### Backend (depuis `backend/`, env `ocp-backend` activé, MySQL démarré)
 
 ```bash
 uvicorn main:app --reload --port 8000
@@ -150,10 +158,33 @@ npm run dev
 ```
 
 - App : http://localhost:5173
+- Page publique (sans connexion) : http://localhost:5173/about
 
 ### Créer le premier compte administrateur
 
-Pas d'inscription publique — créer le premier admin directement en base ou via un script `create_admin.py` (à adapter selon l'implémentation actuelle), puis gérer les comptes suivants depuis l'interface (module Utilisateurs).
+Pas d'inscription publique, et pas encore de script dédié. Le plus simple : lancer ce snippet une fois, depuis `backend/` (env `ocp-backend` activé) :
+
+```bash
+python -c "
+from database import SessionLocal
+from models.user import User, RoleEnum
+from auth.hashing import hash_password
+
+db = SessionLocal()
+admin = User(
+    nom='Admin',
+    email='admin@ocp.com',
+    hashed_password=hash_password('change-moi'),
+    role=RoleEnum.admin,
+)
+db.add(admin)
+db.commit()
+print('Admin créé :', admin.email)
+db.close()
+"
+```
+
+Les comptes suivants (admins ou agents de maintenance) se créent ensuite depuis l'interface (module Utilisateurs, réservé aux admins).
 
 ---
 
@@ -178,14 +209,16 @@ artefact = {
 }
 ```
 
+`predictor.py` charge cet artefact (et non le modèle brut) — si tu modifies la structure de l'artefact dans `retrain_model.py`, pense à mettre à jour `predictor.py` en conséquence.
+
 ### Notebook d'évaluation complète (métriques + graphes)
 
 ```bash
 cd backend/ml/notebooks
-jupyter notebook train_model_evaluation.ipynb
+jupyter notebook "entrainement notebook.ipynb"
 ```
 
-Contient : rapport de classification, matrice de confusion, comparaison précision/rappel/F1 par classe, courbes ROC et précision-rappel, effet du seuil de décision, importance des variables.
+Contient : rapport de classification, matrice de confusion, comparaison précision/rappel/F1 par classe, courbes ROC et précision-rappel, effet du seuil de décision, importance des variables. Les graphes générés (`courbes_roc.png`, `matrice_confusion.png`, `feature_importance.png`, `metriques_par_classe.png`) sont déjà sauvegardés dans le dossier.
 
 ### Régénérer le dataset synthétique
 
@@ -193,7 +226,7 @@ Le dataset Kaggle réel ne contenant que 7 cas de panne (insuffisant pour évalu
 
 ```bash
 cd backend/ml/notebooks/data
-python generate_dataset.py
+python create_data.py
 ```
 
 Paramètres ajustables en tête de script : `N_MACHINES`, `P_FAIL`, plages `BASELINE`/`BOUNDS`.
@@ -216,8 +249,8 @@ Seuil de décision `Critique` : **0.30** (privilégie le rappel — mieux vaut u
 
 | Rôle | Droits |
 |---|---|
-| `admin` | CRUD complet (machines, utilisateurs, documentation), consulte tout, accède Statistiques |
-| `maintenance` | Consulte machines, lance des prédictions, consulte historique/rapports/documentation, reçoit les alertes |
+| `admin` | CRUD complet (machines, utilisateurs, documentation), consulte tout, accède Statistiques, seul rôle pouvant supprimer un rapport |
+| `maintenance` | Consulte machines, lance des prédictions, consulte historique/rapports/documentation, gère son propre profil, reçoit les alertes |
 
 ---
 
@@ -233,18 +266,18 @@ Principaux groupes d'endpoints : `/auth`, `/machines`, `/predictions`, `/reports
 
 | Problème | Solution |
 |---|---|
-| `bcrypt` 5.x casse `passlib` | Forcer `bcrypt==4.0.1` |
+| `bcrypt` 5.x casse `passlib` | Déjà réglé — `bcrypt==4.0.1` épinglé dans `requirements.txt` |
 | `conda activate` ne fonctionne pas dans PowerShell / Antigravity | `conda init powershell` + ajouter le hook Conda dans `$PROFILE` (`Microsoft.PowerShell_profile.ps1`) |
-| Envoi d'emails SMTP en timeout | Fonctionnalité codée mais bloquée par le réseau utilisé en dev, pas un bug applicatif — à tester sur un autre réseau |
+| `VARCHAR requires a length on dialect mysql` au premier lancement sur MySQL | Tous les `Column(String, ...)` sans taille doivent être remplacés par `String(n)` ou `Text` — déjà fait sur tous les modèles actuels, à surveiller si tu ajoutes une nouvelle colonne `String` |
 | `.env` committé par erreur | Vérifier `.gitignore` avant tout commit ; si ça arrive, nettoyer l'historique Git et régénérer tous les secrets exposés |
 
 ---
 
 ## Roadmap
 
-- [ ] Finaliser l'envoi effectif des emails d'alerte (SMTP)
+- [ ] Nettoyer/brancher réellement `SEUIL_ALERTE` (actuellement mort dans `config.py`)
+- [ ] Script `create_admin.py` officiel (au lieu du snippet manuel)
 - [ ] Réentraîner avec des données capteurs réelles OCP
-- [ ] Migration SQLite → PostgreSQL
 - [ ] Déploiement sur infrastructure dédiée
 
 ---
