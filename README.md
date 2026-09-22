@@ -95,6 +95,7 @@ cd OCP_maintenance
 - Crée une base vide nommée `ocp_maintenance` (via [http://localhost/phpmyadmin](http://localhost/phpmyadmin) → Databases → collation `utf8mb4_unicode_ci`)
 - Les tables sont créées automatiquement au premier lancement du backend (`Base.metadata.create_all`, dans `main.py`) — suffisant pour une base neuve
 - Si tu avais déjà une base d'avant l'Assistant Maintenance (Phase 1), lance en plus `cd backend && alembic upgrade head` pour ajouter les tables `chat_*`/`maintenance_tasks` et enrichir `notifications`
+- Pour activer la recherche documentaire du chatbot (Phase 2), lance `cd backend && python scripts/seed_documentation.py` — importe le contenu de `PhosphateOverview.jsx` dans la table `documentation` (rejouable sans dupliquer)
 
 ### 3. Backend
 
@@ -266,10 +267,16 @@ backend/chatbot/
 ├── llm_client.py              # boucle agent <-> outils, streaming Groq (SDK officiel groq)
 ├── rate_limiter.py              # limite de requêtes par utilisateur, en mémoire
 ├── demo_questions.md              # 15 questions de test + résultats vérifiés
-└── tools/
-    ├── base.py                      # registre d'outils : nom, schéma Pydantic, rôles autorisés
-    ├── schema_utils.py                # Pydantic -> schéma JSON "function calling" (OpenAI/Groq)
-    └── read_tools.py                    # les 7 outils de lecture (Phase 1)
+├── tools/
+│   ├── base.py                      # registre d'outils : nom, schéma Pydantic, rôles autorisés
+│   ├── schema_utils.py                # Pydantic -> schéma JSON "function calling" (OpenAI/Groq)
+│   ├── read_tools.py                    # les 7 outils de lecture (Phase 1)
+│   └── doc_tools.py                       # search_documentation (Phase 2)
+└── rag/
+    ├── bm25.py                      # BM25 Okapi en mémoire, sans dépendance externe
+    └── corpus.py                      # construit le corpus depuis la table `documentation`
+
+backend/scripts/seed_documentation.py  # importe PhosphateOverview.jsx dans la table `documentation`
 
 backend/services/chat_service.py   # orchestration : persistance, RBAC, audit, SSE
 backend/routes/chat.py               # POST /api/chat (SSE) + CRUD conversations + feedback
@@ -309,7 +316,9 @@ optionnels acceptent maintenant `null` à la fois dans `type` et dans `enum`. Le
 sont mappées vers un code `model_tool_error` avec un message clair dans le chat plutôt que de
 planter le flux SSE.
 
-### Outils disponibles (Phase 1 — lecture seule)
+### Outils disponibles
+
+**Phase 1 — lecture seule (données machines) :**
 
 | Outil | Rôles | Description |
 |---|---|---|
@@ -320,6 +329,44 @@ planter le flux SSE.
 | `get_fleet_summary` | tous | Mêmes indicateurs que le Dashboard |
 | `explain_prediction` | tous | Importance des variables + écart à la normale (pas du SHAP exact) |
 | `simulate_prediction` | tous | Simulation "what-if" — n'écrit jamais en base |
+
+**Phase 2 — documentation technique :**
+
+| Outil | Rôles | Description |
+|---|---|---|
+| `search_documentation` | tous | Recherche BM25 dans la documentation technique, avec citation systématique (source + section) |
+
+### Phase 2 : search_documentation (RAG)
+
+Source de documentation unique pour l'instant : le contenu de
+`frontend/src/components/PhosphateOverview.jsx` (processus d'extraction/valorisation en 11 étapes,
+machines et équipements, indicateurs de rendement RHn/HTP/HM/HNA, organisation pannel/échantillon/niveau).
+`rapport_stage_ocp.pdf` a été lu et évalué mais **n'est pas indexé** : c'est un rapport de stage
+académique (historique du groupe, diagrammes UML déjà couverts par ce README, méthodologie ML) sans
+contenu opérationnel supplémentaire pour les équipes de maintenance.
+
+`scripts/seed_documentation.py` importe ce contenu, section par section, dans la table `documentation`
+existante (jusque-là inutilisée par le chatbot — seulement exposée via CRUD `/documentation`). Rejouable
+sans dupliquer (les lignes importées sont préfixées `PhosphateOverview : ` et remplacées à chaque
+exécution) :
+
+```bash
+cd backend
+python scripts/seed_documentation.py
+```
+
+**Recherche : BM25 en mémoire, pas d'embeddings.** La base est MySQL/MariaDB (pas PostgreSQL — l'option
+FTS PostgreSQL du brief initial n'était donc pas disponible), et le corpus est minuscule (14 sections).
+Un index BM25 Okapi pur Python (`chatbot/rag/bm25.py`, aucune dépendance externe), reconstruit à chaque
+appel à coût négligeable, est donc largement suffisant et reste toujours synchronisé avec la table
+`documentation` — sans embeddings ni cache à invalider.
+
+`search_documentation(query, top_k=3)` renvoie, pour chaque passage trouvé, sa **source** et sa
+**section** exactes (ex. `PhosphateOverview.jsx — 1.2 Foration`) : le system prompt impose de toujours
+citer ces deux champs, et de dire clairement "information non disponible" plutôt que de répondre à
+partir de connaissances générales quand aucun résultat n'est pertinent (vérifié en conditions réelles :
+une question sur une procédure de sécurité hors périmètre déclenche bien ce refus, avec redirection
+vers le manuel officiel et le responsable maintenance — voir `demo_questions.md`).
 
 ### Ajouter un nouvel outil
 
@@ -343,15 +390,18 @@ planter le flux SSE.
 
 ```bash
 cd backend
-pytest tests/ -v          # 41 tests : outils, RBAC, audit, endpoint /api/chat (LLM mocké),
-                            # rate limit, adaptateur Groq (accumulation streaming, erreurs)
+pytest tests/ -v          # 55 tests : outils (dont search_documentation), BM25, RBAC, audit,
+                            # endpoint /api/chat (LLM mocké), rate limit, adaptateur Groq
 
 cd ../frontend
-npm run test               # composants du widget de chat (ChatMessage, ChatWidget)
+npm run test               # composants du widget de chat (ChatMessage, ChatWidget, DocSearchResults)
 ```
 
 Les 15 questions de `chatbot/demo_questions.md` ont été exécutées en conditions réelles (vraie base
-MySQL, vrai appel Groq) — 15/15 réussies après correction du bug de schéma ci-dessus.
+MySQL, vrai appel Groq) — 15/15 réussies après correction du bug de schéma ci-dessus. Trois questions
+supplémentaires ciblant `search_documentation` ont aussi été vérifiées en conditions réelles (citation
+correcte de la source/section, et refus honnête sur une question de sécurité hors périmètre) — voir la
+section "Phase 2" du même fichier.
 
 ---
 

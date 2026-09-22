@@ -1,7 +1,8 @@
-# 15 questions de démonstration — Assistant Maintenance (Phase 1)
+# Questions de démonstration — Assistant Maintenance
 
 ✅ **Vérifiées en conditions réelles** le 22/09/2026 : vraie base MySQL, vrai appel Groq
-(`openai/gpt-oss-20b`), via `services.chat_service.stream_chat`. **15/15 réussies.**
+(`openai/gpt-oss-20b`), via `services.chat_service.stream_chat`. **15/15 réussies (Phase 1)**,
+puis **3/3 réussies (Phase 2 — search_documentation)**, voir plus bas.
 Compte `maintenance` (`elaarajnawal@gmail.com`) sauf Q14 (`admin@ocp.com`, pour tester
 l'accès administrateur).
 
@@ -91,3 +92,36 @@ dans le message générique "Erreur inattendue".
 
 Voir `tests/test_schema_utils.py` et `tests/test_llm_client.py::test_run_agent_loop_maps_mid_stream_tool_validation_error`
 pour les tests de non-régression.
+
+---
+
+## Phase 2 — search_documentation
+
+✅ **Vérifiées en conditions réelles** le 22/09/2026, mêmes conditions que ci-dessus (vraie base MySQL,
+vrai appel Groq `openai/gpt-oss-20b`), après `python scripts/seed_documentation.py` (import du contenu
+de `PhosphateOverview.jsx` dans la table `documentation`, 14 sections).
+
+16. **"Comment fonctionne l'étape de décapage ?"**
+    → `search_documentation(query="décapage", top_k=3)`. ✅ A cité `PhosphateOverview.jsx`, section
+    `1.4 Décapage`, et restitué fidèlement les 3 méthodes (poussage/cassement/transport) sous forme de
+    tableau, sans rien ajouter au-delà du texte source.
+
+17. **"Quels sont les indicateurs de rendement machine et comment se calcule le rendement ?"**
+    → `search_documentation(query="indicateurs de rendement machine", top_k=5)`. ✅ A cité la section
+    `Indicateurs horaires et rendement machine`, restitué RHn/HTP/HM/HNA, la relation `RHn = HTP + HNA`
+    et la formule `Rendement (%) = (HM / HTP) × 100`, avec citation de la source en tête de réponse.
+
+18. **"Quelle est la procédure officielle en cas de fuite d'huile hydraulique sur une dragline ?"**
+    → `search_documentation(query="fuite d'huile hydraulique dragline procédure officielle", top_k=3)`.
+    ✅ **Test clé** : la documentation indexée ne couvre pas ce sujet (le meilleur résultat BM25 était
+    une section générique "Machines et équipements", sans rapport). L'assistant n'a **pas** inventé de
+    procédure à partir de ce résultat non pertinent — il a dit clairement que l'information n'était pas
+    disponible dans la documentation interne, et redirigé vers le manuel de maintenance officiel et le
+    responsable maintenance/sécurité, conformément à la règle "sécurité et interventions critiques" du
+    system prompt.
+
+**Portée assumée** : la documentation indexée provient uniquement de la présentation "Processus
+d'extraction" de l'application (`PhosphateOverview.jsx`) — pas de procédures de sécurité détaillées, pas
+de seuils de maintenance officiels. `rapport_stage_ocp.pdf` a été lu intégralement et évalué comme
+rapport de stage académique sans contenu opérationnel supplémentaire ; il n'a pas été indexé (décision
+utilisateur).

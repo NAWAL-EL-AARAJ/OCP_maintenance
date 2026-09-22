@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from chatbot.tools.schema_utils import pydantic_to_openai_schema
 from chatbot.tools.read_tools import ListMachinesParams, MachineIdParams
+from chatbot.tools.doc_tools import SearchDocumentationParams
 
 
 def _accepts_type(prop_schema: dict, type_name: str) -> bool:
@@ -36,6 +37,16 @@ def test_required_field_schema_does_not_allow_null():
     schema = pydantic_to_openai_schema(MachineIdParams)
     assert schema["properties"]["machine_id"]["type"] == "integer"
     assert schema["required"] == ["machine_id"]
+
+
+def test_search_documentation_optional_int_accepts_null():
+    """Même risque que list_machines/status : top_k est Optional[int] avec une valeur
+    par défaut, et le modèle peut envoyer top_k: null plutôt que de l'omettre."""
+    schema = pydantic_to_openai_schema(SearchDocumentationParams)
+    assert _accepts_type(schema["properties"]["top_k"], "integer")
+    assert _accepts_type(schema["properties"]["top_k"], "null")
+    assert schema["properties"]["query"]["type"] == "string"
+    assert schema["required"] == ["query"]
 
 
 def test_schema_has_no_dollar_ref_or_defs():

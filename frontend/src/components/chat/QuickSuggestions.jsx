@@ -3,6 +3,7 @@ const SUGGESTIONS = [
   "Alertes non lues",
   "Résumé de la flotte",
   "Explique la dernière prédiction critique",
+  "Comment fonctionne le décapage ?",
 ];
 
 export default function QuickSuggestions({ onPick }) {
