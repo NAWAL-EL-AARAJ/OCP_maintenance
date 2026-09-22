@@ -1,5 +1,5 @@
 """Tests de l'endpoint /api/chat avec un LLM factice (pas d'appel réseau réel à
-Gemini) : streaming SSE, persistance en base, rate limiting, et rejet non-authentifié."""
+Groq) : streaming SSE, persistance en base, rate limiting, et rejet non-authentifié."""
 import json
 import pytest
 
@@ -22,7 +22,7 @@ async def _fake_llm_with_tool_call(history, user_message, role, execute_tool):
 
 
 async def _fake_llm_quota_error(history, user_message, role, execute_tool):
-    yield {"type": "error", "code": "quota", "message": "Quota Gemini atteint pour le moment — réessaie dans une minute."}
+    yield {"type": "error", "code": "quota", "message": "Quota Groq atteint pour le moment — réessaie dans une minute."}
 
 
 def _parse_sse(raw_text: str) -> list[dict]:

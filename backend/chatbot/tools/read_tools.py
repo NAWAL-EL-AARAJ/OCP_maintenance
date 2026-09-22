@@ -85,7 +85,12 @@ def _list_machines(db: Session, current_user, params: ListMachinesParams) -> dic
 
 register_tool(
     name="list_machines",
-    description="Liste les machines du parc, avec filtres optionnels par type d'engin et/ou état.",
+    description=(
+        "Liste les machines du parc, avec filtres optionnels par type d'engin et/ou état. "
+        "Pour comparer OU lister TOUTES les machines (ex: 'compare les 3 machines'), appelle cet "
+        "outil UNE SEULE FOIS sans filtre — n'appelle jamais cet outil plusieurs fois de suite avec "
+        "des états différents pour reconstituer la liste complète."
+    ),
     params_model=ListMachinesParams,
     allowed_roles=BOTH_ROLES,
 )(_list_machines)

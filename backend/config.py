@@ -13,9 +13,10 @@ class Settings(BaseSettings):
     mail_port: int = 587
     mail_server: str = "smtp.gmail.com"
 
-    # --- Assistant Maintenance (Gemini) ---
-    gemini_api_key: str = ""
-    chatbot_model: str = "gemini-2.5-flash"
+    # --- Assistant Maintenance (Groq, API compatible OpenAI) ---
+    # Gemini abandonné : compte bloqué en 403 par un flag anti-abus persistant chez Google.
+    groq_api_key: str = ""
+    chatbot_model: str = "openai/gpt-oss-20b"  # supporte le tool calling, vérifié sur console.groq.com
     chat_rate_limit_per_minute: int = 8      # requêtes /api/chat par utilisateur et par minute
     chat_max_tool_iterations: int = 6        # tours outil -> LLM maximum par question
     chat_request_timeout_s: int = 60         # durée maximale d'une réponse complète

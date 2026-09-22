@@ -263,12 +263,12 @@ vrais services de l'application — jamais de donnée inventée, jamais de text-
 backend/chatbot/
 ├── system_prompt.md        # prompt système — éditable sans toucher au code
 ├── prompt_loader.py         # charge system_prompt.md (mis en cache)
-├── llm_client.py              # boucle agent <-> outils, streaming Gemini (google-genai)
+├── llm_client.py              # boucle agent <-> outils, streaming Groq (SDK officiel groq)
 ├── rate_limiter.py              # limite de requêtes par utilisateur, en mémoire
-├── demo_questions.md              # 15 questions de test + comportement attendu
+├── demo_questions.md              # 15 questions de test + résultats vérifiés
 └── tools/
     ├── base.py                      # registre d'outils : nom, schéma Pydantic, rôles autorisés
-    ├── schema_utils.py                # Pydantic -> schéma JSON compatible Gemini
+    ├── schema_utils.py                # Pydantic -> schéma JSON "function calling" (OpenAI/Groq)
     └── read_tools.py                    # les 7 outils de lecture (Phase 1)
 
 backend/services/chat_service.py   # orchestration : persistance, RBAC, audit, SSE
@@ -283,19 +283,31 @@ frontend/src/context/ChatPageContext.jsx   # "contexte de page" (ex: machine_id 
 
 ### LLM utilisé
 
-**Gemini** (SDK officiel `google-genai`), palier gratuit, sans couche d'abstraction multi-fournisseurs.
-Function calling **manuel** (`automatic_function_calling=disable`) : c'est `llm_client.py` qui décide
-d'exécuter chaque outil, pas le SDK — nécessaire pour appliquer le RBAC et journaliser chaque appel
-avant de renvoyer le résultat au modèle.
+**Groq** (API compatible OpenAI, SDK officiel `groq`), palier gratuit, sans couche d'abstraction
+multi-fournisseurs. Gemini a été abandonné : le compte Google utilisé bloquait tous les modèles
+en `403 PERMISSION_DENIED: Your project has been denied access`, y compris avec une clé regénérée
+sur un nouveau projet — un blocage compte, pas un bug de code, mais bloquant pour tester quoi que
+ce soit en conditions réelles.
 
-⚠️ **Statut connu à la fin de la Phase 1** : le compte Google utilisé pour ce projet renvoie
-`403 PERMISSION_DENIED: Your project has been denied access` sur tous les modèles testés
-(`gemini-2.5-flash`, `gemini-3.x-flash`...), y compris avec une clé regénérée sur un nouveau
-projet. C'est un blocage **côté compte Google**, pas un bug de ce code — le code est écrit et
-testé contre les vraies signatures du SDK (`generate_content_stream`, `Part.from_function_response`,
-gestion des erreurs `errors.APIError`), juste jamais exécuté en conditions réelles faute d'accès.
-Tous les tests utilisent un LLM factice (`run_agent_loop` mocké) pour cette raison. Dès qu'une clé
-fonctionnelle est disponible, suivre `chatbot/demo_questions.md`.
+Modèle retenu : **`openai/gpt-oss-20b`** — vérifié sur [console.groq.com/docs/models](https://console.groq.com/docs/models)
+pour son support du tool calling (`groq/compound` et `groq/compound-mini` ne le supportent **pas** :
+`400 'tool calling' is not supported with this model`). `openai/gpt-oss-120b` fonctionne aussi et
+peut être plus fiable sur des questions complexes multi-outils, mais consomme le quota gratuit
+beaucoup plus vite.
+
+Function calling **manuel** (aucune auto-invocation côté SDK) : c'est `llm_client.py` qui décide
+d'exécuter chaque outil, pas le SDK — nécessaire pour appliquer le RBAC et journaliser chaque appel
+avant de renvoyer le résultat au modèle. Les tool calls streamés peuvent arriver fragmentés sur
+plusieurs chunks (norme OpenAI) : `llm_client.py` les accumule par index avant de les exécuter.
+
+**Bug réel rencontré et corrigé en testant en conditions réelles** : `openai/gpt-oss-20b` envoie
+explicitement `null` pour un paramètre optionnel non renseigné plutôt que de l'omettre. Groq valide
+strictement les arguments générés contre le schéma JSON de l'outil **côté serveur, en cours de
+streaming** — un `type: "string"` sans null, ou un `enum` sans `null` dans sa liste, faisait donc
+échouer l'appel (`Tool call validation failed`). Corrigé dans `schema_utils.py` : les champs
+optionnels acceptent maintenant `null` à la fois dans `type` et dans `enum`. Les erreurs de ce type
+sont mappées vers un code `model_tool_error` avec un message clair dans le chat plutôt que de
+planter le flux SSE.
 
 ### Outils disponibles (Phase 1 — lecture seule)
 
@@ -331,11 +343,15 @@ fonctionnelle est disponible, suivre `chatbot/demo_questions.md`.
 
 ```bash
 cd backend
-pytest tests/ -v          # 26 tests : outils, RBAC, audit, endpoint /api/chat (LLM mocké), rate limit
+pytest tests/ -v          # 41 tests : outils, RBAC, audit, endpoint /api/chat (LLM mocké),
+                            # rate limit, adaptateur Groq (accumulation streaming, erreurs)
 
 cd ../frontend
 npm run test               # composants du widget de chat (ChatMessage, ChatWidget)
 ```
+
+Les 15 questions de `chatbot/demo_questions.md` ont été exécutées en conditions réelles (vraie base
+MySQL, vrai appel Groq) — 15/15 réussies après correction du bug de schéma ci-dessus.
 
 ---
 
