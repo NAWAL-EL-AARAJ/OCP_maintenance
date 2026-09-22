@@ -1,0 +1,2 @@
+"""Importer ce package enregistre tous les outils disponibles dans TOOL_REGISTRY."""
+from chatbot.tools import read_tools  # noqa: F401

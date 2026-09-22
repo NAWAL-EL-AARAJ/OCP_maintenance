@@ -110,4 +110,39 @@
   .scrollbar-thin::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  /* Rendu markdown minimal pour les réponses de l'Assistant Maintenance */
+  .chat-markdown p {
+    margin: 0.25rem 0;
+  }
+  .chat-markdown p:first-child {
+    margin-top: 0;
+  }
+  .chat-markdown p:last-child {
+    margin-bottom: 0;
+  }
+  .chat-markdown ul,
+  .chat-markdown ol {
+    margin: 0.25rem 0;
+    padding-left: 1.25rem;
+  }
+  .chat-markdown ul {
+    list-style: disc;
+  }
+  .chat-markdown ol {
+    list-style: decimal;
+  }
+  .chat-markdown strong {
+    font-weight: 600;
+  }
+  .chat-markdown code {
+    @apply bg-gray-200 rounded px-1 py-0.5 text-xs;
+  }
+  .chat-markdown table {
+    @apply w-full text-xs border-collapse my-1;
+  }
+  .chat-markdown th,
+  .chat-markdown td {
+    @apply border border-gray-300 px-1.5 py-1 text-left;
+  }
 }

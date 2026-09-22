@@ -14,6 +14,7 @@ import Documentation from "./pages/Documentation";
 import Profile from "./pages/Profile";
 import Users from "./pages/Users";
 import Statistiques from "./pages/Statistiques";
+import Tasks from "./pages/Tasks";
 
 function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
@@ -52,6 +53,7 @@ function AppRoutes() {
       <Route path="/predictions/new" element={<ProtectedRoute><NewPrediction /></ProtectedRoute>} />
       <Route path="/predictions" element={<ProtectedRoute><PredictionHistory /></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+      <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
       <Route path="/documentation" element={<ProtectedRoute><Documentation /></ProtectedRoute>} />
       <Route path="/profil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />

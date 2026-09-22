@@ -2,7 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import Base, engine
 import models
-from routes import auth, machines, predictions, notifications, reports, documentation, dashboard, users, statistics
+from routes import auth, machines, predictions, notifications, reports, documentation, dashboard, users, statistics, tasks, chat
+import chatbot.tools  # enregistre les outils de l'assistant IA (TOOL_REGISTRY) au démarrage
 from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="OCP Maintenance Prédictive API")
@@ -30,6 +31,8 @@ app.include_router(documentation.router)
 app.include_router(dashboard.router)
 app.include_router(users.router)
 app.include_router(statistics.router)
+app.include_router(tasks.router)
+app.include_router(chat.router)
 
 @app.get("/")
 def root():

@@ -8,6 +8,7 @@ import Card from "../components/ui/Card";
 import { Field, Input, Select } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
+import { useChatPageContext } from "../context/ChatPageContext";
 
 const EMPTY_FORM = {
   machine_id: "",
@@ -37,9 +38,18 @@ export default function NewPrediction() {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
+  const { setPageContext, clearPageContext } = useChatPageContext();
+
   useEffect(() => {
     getMachines().then(setMachines).catch(console.error);
   }, []);
+
+  // La machine sélectionnée dans le formulaire devient "cette machine" pour l'assistant.
+  useEffect(() => {
+    if (form.machine_id) setPageContext({ machine_id: Number(form.machine_id) });
+    else clearPageContext();
+    return () => clearPageContext();
+  }, [form.machine_id, setPageContext, clearPageContext]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });

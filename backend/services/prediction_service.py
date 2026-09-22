@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import extract
 from models.prediction import Prediction
 from models.machine import Machine
 from schemas.prediction import PredictionCreate
@@ -54,11 +54,17 @@ async def create_prediction(db: Session, data: PredictionCreate, user_id: int):
         "recommandations": result["recommandations"],
         "date": prediction.created_at.strftime("%d/%m/%Y à %H:%M"),
      }
-     await create_notification(db, message, email_details=email_details)
+     await create_notification(
+        db, message, email_details=email_details,
+        machine_id=data.machine_id, prediction_id=prediction.id, severity="critical",
+     )
      # Notifie aussi l'utilisateur qui a lancé la prédiction, s'il n'est pas déjà admin
      user = db.query(User).filter(User.id == user_id).first()
      if user and user.role != "admin":
-        await create_notification(db, message, user_id=user.id, email_details=email_details)
+        await create_notification(
+            db, message, user_id=user.id, email_details=email_details,
+            machine_id=data.machine_id, prediction_id=prediction.id, severity="critical",
+        )
 
     return prediction
 
@@ -69,9 +75,11 @@ def get_predictions(db: Session, machine_id: int = None, etat: str = None, mois:
     if etat:
         query = query.filter(Prediction.etat == etat)
     if mois:
-        query = query.filter(func.strftime("%m", Prediction.created_at) == mois)
+        # extract() est portable (SQLite/MySQL/Postgres), contrairement à func.strftime
+        # qui n'existe pas sur MySQL/MariaDB (utilisé en prod depuis la migration).
+        query = query.filter(extract("month", Prediction.created_at) == int(mois))
     if annee:
-        query = query.filter(func.strftime("%Y", Prediction.created_at) == annee)
+        query = query.filter(extract("year", Prediction.created_at) == int(annee))
     return query.order_by(Prediction.created_at.desc()).all()
 
 def get_prediction_by_id(db: Session, prediction_id: int):

@@ -9,6 +9,7 @@ import {
   History,
   BarChart3,
   Users,
+  ClipboardList,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -61,6 +62,11 @@ export default function Sidebar({ open }) {
         <NavLink to="/reports" className={linkClass}>
           <FileText size={18} />
           Rapports
+        </NavLink>
+
+        <NavLink to="/tasks" className={linkClass}>
+          <ClipboardList size={18} />
+          Tâches
         </NavLink>
 
         <NavLink to="/notifications" className={linkClass}>

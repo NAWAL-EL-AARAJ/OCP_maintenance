@@ -15,6 +15,7 @@ Application web de maintenance prédictive à base d'intelligence artificielle p
 - [Variables d'environnement](#variables-denvironnement)
 - [Lancer le projet](#lancer-le-projet)
 - [Module IA](#module-ia)
+- [Assistant Maintenance (chatbot)](#assistant-maintenance-chatbot)
 - [Rôles utilisateurs](#rôles-utilisateurs)
 - [Documentation API](#documentation-api)
 - [Problèmes connus & solutions](#problèmes-connus--solutions)
@@ -38,11 +39,13 @@ Application web de maintenance prédictive à base d'intelligence artificielle p
 ocp-maintenance/
 ├── backend/
 │   ├── main.py, database.py, config.py, .env
-│   ├── models/            (user, machine, prediction, report, notification, documentation)
+│   ├── alembic/                 (migrations — voir Assistant Maintenance)
+│   ├── models/            (user, machine, prediction, report, notification, documentation, task, chat)
 │   ├── schemas/            (pydantic, 1 fichier par ressource)
-│   ├── routes/              (auth, machines, predictions, reports, notifications, documentation, dashboard, statistics, users)
+│   ├── routes/              (auth, machines, predictions, reports, notifications, documentation, dashboard, statistics, users, tasks, chat)
 │   ├── services/              (logique métier)
 │   ├── auth/                    (jwt_handler, hashing, dependencies)
+│   ├── chatbot/                    (assistant IA — voir section dédiée)
 │   ├── send_test_email.py         (script pour tester l'envoi SMTP)
 │   ├── ml/
 │   │   ├── predictor.py
@@ -54,14 +57,16 @@ ocp-maintenance/
 │   │           └── telemetry_synthetique.csv
 │   ├── reports/                    (pdf_generator.py, generated/)
 │   ├── emails/                      (email_sender.py)
+│   ├── tests/                        (pytest — outils, RBAC, endpoint /api/chat)
 │   └── static/uploads/                (photos de profil)
 └── frontend/
     └── src/
-        ├── pages/    (About, Login, Dashboard, Machines, NewPrediction, PredictionHistory, Reports, Notifications, Documentation, Profile, Users, Statistiques)
+        ├── pages/    (About, Login, Dashboard, Machines, NewPrediction, PredictionHistory, Reports, Notifications, Documentation, Profile, Users, Statistiques, Tasks)
         ├── layouts/   (Sidebar, Navbar, MainLayout)
-        ├── components/ (EtatBadge, StatCard, Hero3D, MachineDetailsModal, MachineFormModal, UserFormModal, PhosphateOverview, ui/)
+        ├── components/ (EtatBadge, StatCard, Hero3D, MachineDetailsModal, MachineFormModal, UserFormModal, PhosphateOverview, ui/, chat/)
+        ├── hooks/        (useChatStream)
         ├── services/    (api.js avec intercepteur JWT, + 1 service par ressource)
-        └── context/      (AuthContext)
+        └── context/      (AuthContext, ChatPageContext)
 ```
 
 ---
@@ -88,7 +93,8 @@ cd OCP_maintenance
 
 - Démarre MySQL (dans XAMPP Control Panel : bouton **Start** sur la ligne MySQL — Apache/phpMyAdmin ne sont pas nécessaires pour faire tourner l'app, seulement pour consulter la base visuellement)
 - Crée une base vide nommée `ocp_maintenance` (via [http://localhost/phpmyadmin](http://localhost/phpmyadmin) → Databases → collation `utf8mb4_unicode_ci`)
-- Les tables sont créées automatiquement au premier lancement du backend (`Base.metadata.create_all`, dans `main.py`)
+- Les tables sont créées automatiquement au premier lancement du backend (`Base.metadata.create_all`, dans `main.py`) — suffisant pour une base neuve
+- Si tu avais déjà une base d'avant l'Assistant Maintenance (Phase 1), lance en plus `cd backend && alembic upgrade head` pour ajouter les tables `chat_*`/`maintenance_tasks` et enrichir `notifications`
 
 ### 3. Backend
 
@@ -245,6 +251,94 @@ Seuil de décision `Critique` : **0.30** (privilégie le rappel — mieux vaut u
 
 ---
 
+## Assistant Maintenance (chatbot)
+
+Assistant conversationnel intégré (widget flottant, en bas à droite de l'app), qui répond aux
+questions sur l'état du parc en s'appuyant **uniquement** sur des outils qui interrogent les
+vrais services de l'application — jamais de donnée inventée, jamais de text-to-SQL libre.
+
+### Architecture
+
+```
+backend/chatbot/
+├── system_prompt.md        # prompt système — éditable sans toucher au code
+├── prompt_loader.py         # charge system_prompt.md (mis en cache)
+├── llm_client.py              # boucle agent <-> outils, streaming Gemini (google-genai)
+├── rate_limiter.py              # limite de requêtes par utilisateur, en mémoire
+├── demo_questions.md              # 15 questions de test + comportement attendu
+└── tools/
+    ├── base.py                      # registre d'outils : nom, schéma Pydantic, rôles autorisés
+    ├── schema_utils.py                # Pydantic -> schéma JSON compatible Gemini
+    └── read_tools.py                    # les 7 outils de lecture (Phase 1)
+
+backend/services/chat_service.py   # orchestration : persistance, RBAC, audit, SSE
+backend/routes/chat.py               # POST /api/chat (SSE) + CRUD conversations + feedback
+backend/models/chat.py                 # ChatConversation, ChatMessage, ChatToolAuditLog
+
+frontend/src/components/chat/        # widget flottant + cartes riches (machine, alertes, capteur)
+frontend/src/hooks/useChatStream.js    # état de la conversation + parsing du flux SSE
+frontend/src/services/chatService.js     # fetch streaming (EventSource ne gère pas les headers auth)
+frontend/src/context/ChatPageContext.jsx   # "contexte de page" (ex: machine_id ouverte)
+```
+
+### LLM utilisé
+
+**Gemini** (SDK officiel `google-genai`), palier gratuit, sans couche d'abstraction multi-fournisseurs.
+Function calling **manuel** (`automatic_function_calling=disable`) : c'est `llm_client.py` qui décide
+d'exécuter chaque outil, pas le SDK — nécessaire pour appliquer le RBAC et journaliser chaque appel
+avant de renvoyer le résultat au modèle.
+
+⚠️ **Statut connu à la fin de la Phase 1** : le compte Google utilisé pour ce projet renvoie
+`403 PERMISSION_DENIED: Your project has been denied access` sur tous les modèles testés
+(`gemini-2.5-flash`, `gemini-3.x-flash`...), y compris avec une clé regénérée sur un nouveau
+projet. C'est un blocage **côté compte Google**, pas un bug de ce code — le code est écrit et
+testé contre les vraies signatures du SDK (`generate_content_stream`, `Part.from_function_response`,
+gestion des erreurs `errors.APIError`), juste jamais exécuté en conditions réelles faute d'accès.
+Tous les tests utilisent un LLM factice (`run_agent_loop` mocké) pour cette raison. Dès qu'une clé
+fonctionnelle est disponible, suivre `chatbot/demo_questions.md`.
+
+### Outils disponibles (Phase 1 — lecture seule)
+
+| Outil | Rôles | Description |
+|---|---|---|
+| `list_machines` | tous | Liste les machines, filtre par type/état |
+| `get_machine_status` | tous | État complet d'une machine + dernière prédiction |
+| `get_sensor_history` | tous | Historique d'un capteur sur une période |
+| `get_active_alerts` | tous | Alertes de l'utilisateur courant (jamais celles des autres) |
+| `get_fleet_summary` | tous | Mêmes indicateurs que le Dashboard |
+| `explain_prediction` | tous | Importance des variables + écart à la normale (pas du SHAP exact) |
+| `simulate_prediction` | tous | Simulation "what-if" — n'écrit jamais en base |
+
+### Ajouter un nouvel outil
+
+1. Dans `backend/chatbot/tools/read_tools.py` (ou un nouveau fichier importé par `tools/__init__.py`) :
+   définir un schéma Pydantic pour les paramètres, une fonction `handler(db, current_user, params) -> dict`
+   qui réutilise un service existant (jamais de requête SQL directe dans l'outil), puis l'enregistrer :
+   ```python
+   register_tool(
+       name="mon_outil",
+       description="Description claire — c'est ce que le LLM lit pour décider quand l'appeler.",
+       params_model=MonSchema,
+       allowed_roles=["admin", "maintenance"],  # ou ["admin"] seul
+   )(mon_handler)
+   ```
+2. C'est tout — le RBAC, la validation Pydantic, l'audit (`chat_tool_audit_log`) et l'exposition au
+   modèle sont automatiques via le registre (`chatbot/tools/base.py`).
+3. Pour un outil d'écriture (Phase 3), passer `requires_confirmation=True` — le frontend doit alors
+   afficher les boutons Confirmer/Annuler avant exécution réelle.
+
+### Tests
+
+```bash
+cd backend
+pytest tests/ -v          # 26 tests : outils, RBAC, audit, endpoint /api/chat (LLM mocké), rate limit
+
+cd ../frontend
+npm run test               # composants du widget de chat (ChatMessage, ChatWidget)
+```
+
+---
+
 ## Rôles utilisateurs
 
 | Rôle | Droits |
@@ -258,7 +352,7 @@ Seuil de décision `Critique` : **0.30** (privilégie le rappel — mieux vaut u
 
 Générée automatiquement par FastAPI (Swagger/OpenAPI) : http://localhost:8000/docs
 
-Principaux groupes d'endpoints : `/auth`, `/machines`, `/predictions`, `/reports`, `/notifications`, `/dashboard`, `/statistics`, `/documentation`, `/users`.
+Principaux groupes d'endpoints : `/auth`, `/machines`, `/predictions`, `/reports`, `/notifications`, `/dashboard`, `/statistics`, `/documentation`, `/users`, `/tasks`, `/api/chat`.
 
 ---
 

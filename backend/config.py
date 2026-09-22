@@ -13,6 +13,14 @@ class Settings(BaseSettings):
     mail_port: int = 587
     mail_server: str = "smtp.gmail.com"
 
+    # --- Assistant Maintenance (Gemini) ---
+    gemini_api_key: str = ""
+    chatbot_model: str = "gemini-2.5-flash"
+    chat_rate_limit_per_minute: int = 8      # requêtes /api/chat par utilisateur et par minute
+    chat_max_tool_iterations: int = 6        # tours outil -> LLM maximum par question
+    chat_request_timeout_s: int = 60         # durée maximale d'une réponse complète
+    chat_history_messages: int = 20          # derniers messages renvoyés au LLM
+
     class Config:
         env_file = ".env"
 

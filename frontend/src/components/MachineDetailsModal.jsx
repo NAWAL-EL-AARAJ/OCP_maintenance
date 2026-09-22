@@ -3,10 +3,12 @@ import Modal from "./ui/Modal";
 import EtatBadge from "./EtatBadge";
 import Skeleton from "./ui/Skeleton";
 import { getPredictions } from "../services/predictionService";
+import { useChatPageContext } from "../context/ChatPageContext";
 
 export default function MachineDetailsModal({ machine, onClose }) {
   const [predictions, setPredictions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { setPageContext, clearPageContext } = useChatPageContext();
 
   useEffect(() => {
     getPredictions({ machine_id: machine.id })
@@ -14,6 +16,13 @@ export default function MachineDetailsModal({ machine, onClose }) {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [machine.id]);
+
+  // Pendant que cette modale est ouverte, l'assistant sait à quelle machine
+  // "cette machine" fait référence dans les questions de l'utilisateur.
+  useEffect(() => {
+    setPageContext({ machine_id: machine.id });
+    return () => clearPageContext();
+  }, [machine.id, setPageContext, clearPageContext]);
 
   const latest = predictions[0];
   const avgProba = predictions.length
