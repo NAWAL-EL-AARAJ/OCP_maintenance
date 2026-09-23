@@ -1,0 +1,4 @@
+# Les scripts shell doivent garder des fins de ligne LF même sur Windows (core.autocrlf) :
+# sinon docker-entrypoint.sh récupère des CRLF et /bin/sh refuse de l'exécuter dans le
+# conteneur Linux ("no such file or directory" à cause du \r final invisible).
+*.sh text eol=lf

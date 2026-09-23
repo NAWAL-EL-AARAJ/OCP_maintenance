@@ -14,6 +14,7 @@ Application web de maintenance prédictive à base d'intelligence artificielle p
 - [Installation](#installation)
 - [Variables d'environnement](#variables-denvironnement)
 - [Lancer le projet](#lancer-le-projet)
+- [Lancer le projet avec Docker](#lancer-le-projet-avec-docker)
 - [Module IA](#module-ia)
 - [Assistant Maintenance (chatbot)](#assistant-maintenance-chatbot)
 - [Rôles utilisateurs](#rôles-utilisateurs)
@@ -192,6 +193,83 @@ db.close()
 ```
 
 Les comptes suivants (admins ou agents de maintenance) se créent ensuite depuis l'interface (module Utilisateurs, réservé aux admins).
+
+---
+
+## Lancer le projet avec Docker
+
+Alternative à l'installation manuelle ci-dessus : `docker compose up` construit et démarre les
+3 services (base MariaDB, backend, frontend) en une seule commande. Testé de bout en bout
+(build, démarrage, création automatique des tables, import de la documentation, login réel).
+
+### Avant de lancer `docker compose up`
+
+1. **Installer Docker Desktop** (Windows/Mac) ou Docker Engine + Compose plugin (Linux), et le laisser démarré.
+2. **Arrêter tes serveurs locaux** s'ils tournent (`uvicorn` sur le port 8000, `npm run dev` sur le
+   port 5173, et MySQL/XAMPP si tu veux que le conteneur `db` utilise le port 3306) — sinon Windows
+   route `localhost` vers **ton process local en priorité** sur celui de Docker, et tu obtiens des
+   résultats incohérents (vécu en testant : mon curl vers `127.0.0.1:8000` tombait sur un vieux
+   `uvicorn` local avec une autre base, pas sur le conteneur). Docker n'a pas besoin que MySQL/XAMPP
+   tourne : la base vit dans son propre conteneur.
+3. **Backend** : `backend/.env` doit déjà exister avec tes vrais secrets (`SECRET_KEY`, `MAIL_*`,
+   `GROQ_API_KEY`...) — c'est le même fichier que pour un lancement local, docker-compose le lit tel quel.
+   Seul `DATABASE_URL` y est ignoré : docker-compose le remplace pour pointer vers le conteneur `db`.
+4. **Racine du repo** : copie `.env.example` en `.env` et choisis un mot de passe pour la base :
+   ```bash
+   cp .env.example .env
+   ```
+
+### Démarrer
+
+```bash
+docker compose up -d --build
+```
+
+- Frontend : http://localhost:5173
+- Backend : http://localhost:8000 (Swagger : http://localhost:8000/docs)
+
+Au premier démarrage, le conteneur `backend` attend que MariaDB soit prête, crée les tables, puis
+importe automatiquement la documentation du chatbot (`scripts/seed_documentation.py`, rejoué à
+chaque démarrage sans dupliquer). Aucun compte n'existe encore : crée le premier admin avec la même
+logique que le snippet ci-dessus, exécutée dans le conteneur :
+
+```bash
+docker compose exec backend python -c "
+from database import SessionLocal
+from models.user import User, RoleEnum
+from auth.hashing import hash_password
+
+db = SessionLocal()
+admin = User(nom='Admin', email='admin@ocp.com', hashed_password=hash_password('change-moi'), role=RoleEnum.admin)
+db.add(admin)
+db.commit()
+print('Admin créé :', admin.email)
+db.close()
+"
+```
+
+### Commandes utiles
+
+```bash
+docker compose logs -f backend   # suivre les logs (utile au premier démarrage)
+docker compose down              # arrêter (garde les données de la base, volume db_data)
+docker compose down -v           # arrêter et effacer aussi la base (repart de zéro)
+```
+
+### Ce que fait chaque fichier
+
+| Fichier | Rôle |
+|---|---|
+| `docker-compose.yml` | Orchestration des 3 services (`db`, `backend`, `frontend`) |
+| `backend/Dockerfile` | Image Python 3.11 + dépendances (`requirements.txt`) |
+| `backend/docker-entrypoint.sh` | Attend la base, crée les tables, importe la doc, lance uvicorn |
+| `frontend/Dockerfile` | Build Vite (multi-stage) puis sert les fichiers statiques via nginx |
+| `frontend/nginx.conf` | Config nginx minimale (fallback SPA vers `index.html`) |
+| `.env.example` (racine) | Mot de passe root MariaDB pour docker-compose uniquement |
+
+`VITE_API_URL` est figée dans le bundle frontend **au moment du build** (Vite ne lit pas les
+variables d'environnement au runtime) — si tu changes le port publié du backend, il faut relancer
+`docker compose up -d --build frontend`.
 
 ---
 

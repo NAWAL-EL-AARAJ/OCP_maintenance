@@ -1,0 +1,52 @@
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-ocp_root_pw}
+      MYSQL_DATABASE: ocp_maintenance
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+    volumes:
+      - db_data:/var/lib/mysql
+    # Pas de port publié sur l'hôte par défaut : le backend parle à "db" via le réseau
+    # Docker interne, et le port 3306 est souvent déjà pris par XAMPP/MySQL local (vécu
+    # en testant ce compose). Pour t'y connecter depuis un client externe (DBeaver...),
+    # décommente la ligne suivante en choisissant un port hôte libre si besoin :
+    # ports:
+    #   - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-ocp_root_pw}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      # Écrase la valeur de backend/.env (qui pointe vers 127.0.0.1, valable en dev
+      # local hors Docker) : dans le réseau Docker, la base s'appelle "db".
+      DATABASE_URL: mysql+pymysql://root:${DB_ROOT_PASSWORD:-ocp_root_pw}@db:3306/ocp_maintenance
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # URL vue par le navigateur (pas par le conteneur) : le port publié du backend.
+        VITE_API_URL: http://localhost:8000
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  db_data:
