@@ -31,7 +31,7 @@ export default function Profile() {
       await uploadPhoto(file);
       await refreshUser();
       setMessage("Photo mise à jour");
-    } catch (err) {
+    } catch {
       setError("Erreur lors de l'envoi de la photo");
     } finally {
       setUploading(false);

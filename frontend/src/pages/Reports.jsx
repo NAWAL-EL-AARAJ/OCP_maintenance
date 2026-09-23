@@ -27,7 +27,7 @@ export default function Reports() {
     setDownloadingId(id);
     try {
       await downloadReport(id);
-    } catch (err) {
+    } catch {
       alert("Erreur lors du téléchargement");
     } finally {
       setDownloadingId(null);

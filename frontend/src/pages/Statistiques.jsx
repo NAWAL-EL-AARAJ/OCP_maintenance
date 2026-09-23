@@ -5,7 +5,7 @@ import { getStatistics } from "../services/statisticsService";
 import EtatBadge from "../components/EtatBadge";
 import PageHeader from "../components/ui/PageHeader";
 import Card, { CardHeader } from "../components/ui/Card";
-import Table, { Th, Tr } from "../components/ui/Table";
+import { Th, Tr } from "../components/ui/Table";
 import Skeleton from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
 

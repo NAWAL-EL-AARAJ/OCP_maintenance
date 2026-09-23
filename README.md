@@ -133,8 +133,6 @@ ACCESS_TOKEN_EXPIRE_MINUTES=60
 
 DATABASE_URL=mysql+pymysql://root:@127.0.0.1:3306/ocp_maintenance
 
-SEUIL_ALERTE=0.75
-
 MAIL_USERNAME=ton-adresse@gmail.com
 MAIL_PASSWORD=un-mot-de-passe-d-application-gmail
 MAIL_FROM=ton-adresse@gmail.com
@@ -142,7 +140,9 @@ MAIL_SERVER=smtp.gmail.com
 MAIL_PORT=465
 ```
 
-> `SEUIL_ALERTE` est déclaré dans `config.py` mais **n'est actuellement utilisé nulle part dans le code** — le vrai seuil de décision qui détermine l'état "Critique" est encodé en dur dans le modèle entraîné (`SEUIL_CRITIQUE = 0.30` dans `ml/retrain_model.py`, voir [Module IA](#module-ia)). À nettoyer ou à brancher réellement plus tard.
+Le seuil de décision qui détermine l'état "Critique" est encodé en dur dans le modèle entraîné
+(`SEUIL_CRITIQUE = 0.30` dans `ml/retrain_model.py`, voir [Module IA](#module-ia)) — ce n'est pas une
+variable d'environnement.
 
 `MAIL_PASSWORD` doit être un **mot de passe d'application** Gmail (16 caractères, généré via Google Account → Sécurité → Mots de passe des applications, nécessite la validation en 2 étapes activée), pas le vrai mot de passe du compte.
 
@@ -527,7 +527,6 @@ Principaux groupes d'endpoints : `/auth`, `/machines`, `/predictions`, `/reports
 
 ## Roadmap
 
-- [ ] Nettoyer/brancher réellement `SEUIL_ALERTE` (actuellement mort dans `config.py`)
 - [ ] Script `create_admin.py` officiel (au lieu du snippet manuel)
 - [ ] Réentraîner avec des données capteurs réelles OCP
 - [ ] Déploiement sur infrastructure dédiée

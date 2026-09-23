@@ -12,6 +12,11 @@ backend/reports/generated/*
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+# npm install lancé par erreur à la racine au lieu de frontend/ (déjà nettoyé une fois) :
+# les vraies dépendances vivent dans frontend/package.json.
+/node_modules/
+/package.json
+/package-lock.json
 
 # Docker
 /.env
