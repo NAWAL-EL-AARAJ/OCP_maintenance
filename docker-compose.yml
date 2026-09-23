@@ -9,6 +9,11 @@ services:
       MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
     volumes:
       - db_data:/var/lib/mysql
+      # MariaDB exécute automatiquement tout .sql/.sh trouvé ici, mais UNIQUEMENT au
+      # tout premier démarrage sur un volume vide (voir README pour repartir de zéro
+      # avec `docker compose down -v`). db/init/01-ocp_maintenance.sql est un export
+      # de la base locale (mysqldump), pour retrouver les mêmes données en local.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     # Pas de port publié sur l'hôte par défaut : le backend parle à "db" via le réseau
     # Docker interne, et le port 3306 est souvent déjà pris par XAMPP/MySQL local (vécu
     # en testant ce compose). Pour t'y connecter depuis un client externe (DBeaver...),

@@ -228,11 +228,20 @@ docker compose up -d --build
 - Frontend : http://localhost:5173
 - Backend : http://localhost:8000 (Swagger : http://localhost:8000/docs)
 
-Au premier démarrage, le conteneur `backend` attend que MariaDB soit prête, crée les tables, puis
-importe automatiquement la documentation du chatbot (`scripts/seed_documentation.py`, rejoué à
-chaque démarrage sans dupliquer). Aucun compte n'existe encore : crée le premier admin avec la même
-logique que le snippet ci-dessus, exécutée dans le conteneur :
+Au tout premier démarrage sur un volume vide, MariaDB exécute automatiquement tout `.sql` placé dans
+`db/init/` — c'est là qu'on met un export de la base locale (`mysqldump`), pour retrouver directement
+les mêmes comptes/machines/prédictions qu'en local, sans rien recréer à la main. Le conteneur
+`backend` attend ensuite que MariaDB soit prête, crée les tables manquantes s'il y en a, puis importe
+automatiquement la documentation du chatbot (`scripts/seed_documentation.py`, rejoué à chaque
+démarrage sans dupliquer).
 
+**Générer/rafraîchir `db/init/01-ocp_maintenance.sql`** (XAMPP MySQL démarré, depuis la racine du repo) :
+```bash
+mysqldump -u root ocp_maintenance --add-drop-table --routines --triggers --result-file=db/init/01-ocp_maintenance.sql
+```
+Ce fichier reste **local, jamais poussé sur Git** (données réelles + mots de passe hachés — voir
+`.gitignore`). Sans lui, `docker compose up` démarre quand même, juste avec une base vide : crée alors
+le premier admin à la main :
 ```bash
 docker compose exec backend python -c "
 from database import SessionLocal
@@ -248,12 +257,16 @@ db.close()
 "
 ```
 
+⚠️ Le script SQL dans `db/init/` ne s'exécute **que sur un volume `db_data` tout neuf** (comportement
+standard de l'image MariaDB) — si tu as déjà lancé `docker compose up` avant d'ajouter ce fichier, il
+faut repartir de zéro une fois avec `docker compose down -v` puis relancer `docker compose up -d`.
+
 ### Commandes utiles
 
 ```bash
 docker compose logs -f backend   # suivre les logs (utile au premier démarrage)
 docker compose down              # arrêter (garde les données de la base, volume db_data)
-docker compose down -v           # arrêter et effacer aussi la base (repart de zéro)
+docker compose down -v           # arrêter et effacer aussi la base (repart de zéro, réimporte db/init/*.sql s'il existe)
 ```
 
 ### Ce que fait chaque fichier
@@ -266,6 +279,7 @@ docker compose down -v           # arrêter et effacer aussi la base (repart de 
 | `frontend/Dockerfile` | Build Vite (multi-stage) puis sert les fichiers statiques via nginx |
 | `frontend/nginx.conf` | Config nginx minimale (fallback SPA vers `index.html`) |
 | `.env.example` (racine) | Mot de passe root MariaDB pour docker-compose uniquement |
+| `db/init/*.sql` | Export de la base locale (`mysqldump`), auto-importé au premier démarrage — local, non versionné |
 
 `VITE_API_URL` est figée dans le bundle frontend **au moment du build** (Vite ne lit pas les
 variables d'environnement au runtime) — si tu changes le port publié du backend, il faut relancer

@@ -15,6 +15,9 @@ frontend/.vite/
 
 # Docker
 /.env
+# Export de la base locale (mysqldump) : données réelles/mots de passe hashés, reste local.
+/db/init/*.sql
+!/db/init/.gitkeep
 
 # Général
 .vscode/
