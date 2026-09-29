@@ -12,16 +12,21 @@ class Settings(BaseSettings):
     mail_port: int = 587
     mail_server: str = "smtp.gmail.com"
 
-    # --- Assistant Maintenance (Groq, API compatible OpenAI) ---
-    # Gemini abandonné : compte bloqué en 403 par un flag anti-abus persistant chez Google.
     groq_api_key: str = ""
-    chatbot_model: str = "openai/gpt-oss-20b"  # supporte le tool calling, vérifié sur console.groq.com
-    chat_rate_limit_per_minute: int = 8      # requêtes /api/chat par utilisateur et par minute
-    chat_max_tool_iterations: int = 6        # tours outil -> LLM maximum par question
-    chat_request_timeout_s: int = 60         # durée maximale d'une réponse complète
-    chat_history_messages: int = 20          # derniers messages renvoyés au LLM
+    chatbot_model: str = "openai/gpt-oss-20b"
+    chat_rate_limit_per_minute: int = 8
+    chat_max_tool_iterations: int = 6
+    chat_request_timeout_s: int = 60
+    chat_history_messages: int = 20
+
+    # --- Big Data (Kafka + MinIO) ---
+    kafka_bootstrap_servers: str = "localhost:9092"   # écrasé par docker-compose.yml en conteneur
+    minio_endpoint: str = "http://localhost:9000"     # idem
+    minio_access_key: str = "minioadmin"
+    minio_secret_key: str = "minioadmin123"
 
     class Config:
         env_file = ".env"
+        extra = "ignore"
 
 settings = Settings()
