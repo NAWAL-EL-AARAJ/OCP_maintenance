@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from models.machine import EtatMachineEnum
 
 class PredictionCreate(BaseModel):
@@ -28,3 +28,16 @@ class PredictionOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class PredictionHistoryItem(PredictionOut):
+    changement_etat: bool = True
+    source: str = "manuelle"  # "manuelle" | "simulateur"
+
+
+class PredictionPage(BaseModel):
+    items: List[PredictionHistoryItem]
+    total: int
+    page: int
+    page_size: int
+    pages: int
