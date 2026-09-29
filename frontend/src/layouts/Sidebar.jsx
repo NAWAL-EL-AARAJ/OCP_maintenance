@@ -12,10 +12,12 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import useUnreadCount from "../hooks/useUnreadCount";
 
 export default function Sidebar({ open }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const nonLues = useUnreadCount(Boolean(user));
 
   const linkClass = ({ isActive }) =>
     `flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
@@ -72,6 +74,14 @@ export default function Sidebar({ open }) {
         <NavLink to="/notifications" className={linkClass}>
           <Bell size={18} />
           Alertes
+          {nonLues > 0 && (
+            <span
+              className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-orange-500 text-white text-xs font-semibold flex items-center justify-center tabular-nums"
+              title={`${nonLues} alerte(s) non lue(s)`}
+            >
+              {nonLues > 99 ? "99+" : nonLues}
+            </span>
+          )}
         </NavLink>
 
         <NavLink to="/predictions" end className={linkClass}>

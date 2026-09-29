@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Plus, Trash2, ClipboardList } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Plus, Trash2, ClipboardList, Zap } from "lucide-react";
 import { getTasks, createTask, updateTask, deleteTask } from "../services/taskService";
 import { getMachines } from "../services/machineService";
 import { useAuth } from "../context/AuthContext";
@@ -19,6 +20,8 @@ const PRIORITE_STYLES = {
 
 const STATUT_OPTIONS = ["à faire", "en cours", "terminée"];
 
+const EMPTY_FORM = { machine_id: "", description: "", priorite: "normale", due_date: "", prediction_id: null };
+
 export default function Tasks() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -26,7 +29,7 @@ export default function Tasks() {
   const [machines, setMachines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ machine_id: "", description: "", priorite: "normale", due_date: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
   const load = () => {
@@ -34,18 +37,35 @@ export default function Tasks() {
     getTasks().then(setTasks).catch(console.error).finally(() => setLoading(false));
   };
 
+  const location = useLocation();
+  const navigate = useNavigate();
+
   useEffect(() => {
     load();
     getMachines().then(setMachines).catch(console.error);
   }, []);
+
+  // Arrivée depuis le bouton "Créer une tâche" d'une prédiction : formulaire prérempli.
+  useEffect(() => {
+    const prefill = location.state?.prefill;
+    if (!prefill) return;
+    setForm({ ...EMPTY_FORM, ...prefill });
+    setShowForm(true);
+    // On vide l'état de navigation pour ne pas rouvrir le formulaire au rechargement.
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
+
+  const closeForm = () => {
+    setShowForm(false);
+    setForm(EMPTY_FORM);
+  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
       await createTask({ ...form, machine_id: Number(form.machine_id), due_date: form.due_date || null });
-      setShowForm(false);
-      setForm({ machine_id: "", description: "", priorite: "normale", due_date: "" });
+      closeForm();
       load();
     } catch (err) {
       alert(err.response?.data?.detail || "Erreur lors de la création");
@@ -98,7 +118,23 @@ export default function Tasks() {
             tasks.map((t, i) => (
               <Tr key={t.id} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
                 <td className="px-4 py-3 font-medium text-gray-800">{t.machine_nom} <span className="text-gray-400 font-normal">({t.machine_numero})</span></td>
-                <td className="px-4 py-3 text-gray-600 max-w-xs truncate">{t.description}</td>
+                <td className="px-4 py-3 text-gray-600 max-w-xs">
+                  <p className="truncate" title={t.description}>{t.description}</p>
+                  {(t.auto || t.prediction_id) && (
+                    <div className="mt-1 flex items-center gap-1.5 text-xs">
+                      {t.auto && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">
+                          <Zap size={11} /> Auto
+                        </span>
+                      )}
+                      {t.prediction_id && (
+                        <span className="text-gray-400">
+                          Prédiction #{t.prediction_id}{t.prediction_etat ? ` · ${t.prediction_etat}` : ""}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${PRIORITE_STYLES[t.priorite]}`}>{t.priorite}</span>
                 </td>
@@ -133,8 +169,13 @@ export default function Tasks() {
       </Table>
 
       {showForm && (
-        <Modal title="Nouvelle tâche" onClose={() => setShowForm(false)}>
+        <Modal title="Nouvelle tâche" onClose={closeForm}>
           <form onSubmit={handleCreate} className="space-y-4">
+            {form.prediction_id && (
+              <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
+                Tâche liée à la prédiction #{form.prediction_id}. Tu peux modifier les champs avant de créer.
+              </p>
+            )}
             <Field label="Machine">
               <Select required value={form.machine_id} onChange={(e) => setForm({ ...form, machine_id: e.target.value })}>
                 <option value="">Sélectionner une machine</option>
@@ -159,7 +200,7 @@ export default function Tasks() {
               </Field>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="secondary" onClick={() => setShowForm(false)}>Annuler</Button>
+              <Button type="button" variant="secondary" onClick={closeForm}>Annuler</Button>
               <Button type="submit" loading={saving}>Créer</Button>
             </div>
           </form>
