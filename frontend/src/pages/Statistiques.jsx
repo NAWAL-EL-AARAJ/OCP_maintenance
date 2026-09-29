@@ -8,6 +8,7 @@ import Card, { CardHeader } from "../components/ui/Card";
 import { Th, Tr } from "../components/ui/Table";
 import Skeleton from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
+import BigDataSection from "../components/statistiques/BigDataSection";
 
 export default function Statistiques() {
   const [stats, setStats] = useState(null);
@@ -171,6 +172,8 @@ export default function Statistiques() {
           )}
         </Card>
       </div>
+
+      <BigDataSection />
     </div>
   );
 }
