@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 
 class NotificationOut(BaseModel):
     id: int
@@ -14,3 +14,17 @@ class NotificationOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+
+class NotificationPage(BaseModel):
+    items: List[NotificationOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+    non_lues: int
+
+
+class UnreadCount(BaseModel):
+    non_lues: int
