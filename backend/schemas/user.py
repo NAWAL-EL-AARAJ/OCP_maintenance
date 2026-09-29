@@ -16,6 +16,10 @@ class UserUpdate(BaseModel):
     role: Optional[str] = None
 
 class UserOut(UserBase):
+    # En sortie, on renvoie l'email tel qu'il est en base, sans revalidation stricte :
+    # le compte système simulateur@ocp.local (domaine réservé) faisait échouer
+    # toute la liste des utilisateurs. La validation reste active à la création/modification.
+    email: str
     id: int
     photo: Optional[str] = None
     created_at: datetime

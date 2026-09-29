@@ -4,6 +4,10 @@ from datetime import datetime
 import enum
 from database import Base
 
+# Compte système utilisé par le simulateur IoT : personne ne s'y connecte, il ne reçoit
+# ni notification ni email (et son domaine .local n'est pas une adresse email valide).
+COMPTE_SIMULATEUR_EMAIL = "simulateur@ocp.local"
+
 class RoleEnum(str, enum.Enum):
     admin = "admin"
     maintenance = "maintenance"
