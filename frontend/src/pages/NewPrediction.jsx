@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Activity, CheckCircle, AlertTriangle, AlertOctagon } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Activity, CheckCircle, AlertTriangle, AlertOctagon, ClipboardPlus } from "lucide-react";
 import { getMachines } from "../services/machineService";
 import { createPrediction } from "../services/predictionService";
 import EtatBadge from "../components/EtatBadge";
@@ -9,6 +10,8 @@ import { Field, Input, Select } from "../components/ui/Field";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import { useChatPageContext } from "../context/ChatPageContext";
+import { useAuth } from "../context/AuthContext";
+import { buildTaskPrefill, peutCreerTache } from "../utils/taskPrefill";
 
 const EMPTY_FORM = {
   machine_id: "",
@@ -37,6 +40,8 @@ export default function NewPrediction() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
   const { setPageContext, clearPageContext } = useChatPageContext();
 
@@ -203,9 +208,21 @@ export default function NewPrediction() {
             </div>
           </div>
 
-          <Button onClick={handleReset} fullWidth>
-            Nouvelle prédiction
-          </Button>
+          <div className="space-y-2">
+            {peutCreerTache(result, user?.role) && (
+              <Button
+                icon={ClipboardPlus}
+                variant="secondary"
+                fullWidth
+                onClick={() => navigate("/tasks", { state: { prefill: buildTaskPrefill(result) } })}
+              >
+                Créer une tâche de maintenance
+              </Button>
+            )}
+            <Button onClick={handleReset} fullWidth>
+              Nouvelle prédiction
+            </Button>
+          </div>
         </Card>
       )}
     </div>

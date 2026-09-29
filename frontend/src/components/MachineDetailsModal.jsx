@@ -2,17 +2,24 @@ import { useState, useEffect } from "react";
 import Modal from "./ui/Modal";
 import EtatBadge from "./EtatBadge";
 import Skeleton from "./ui/Skeleton";
-import { getPredictions } from "../services/predictionService";
+import { getPredictionsPage } from "../services/predictionService";
+
+// Seules les dernières prédictions sont chargées (le simulateur en produit des milliers).
+const DERNIERES = 100;
 import { useChatPageContext } from "../context/ChatPageContext";
 
 export default function MachineDetailsModal({ machine, onClose }) {
   const [predictions, setPredictions] = useState([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const { setPageContext, clearPageContext } = useChatPageContext();
 
   useEffect(() => {
-    getPredictions({ machine_id: machine.id })
-      .then(setPredictions)
+    getPredictionsPage({ machine_id: machine.id, source: "toutes", page_size: DERNIERES })
+      .then((data) => {
+        setPredictions(data.items);
+        setTotal(data.total);
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [machine.id]);
@@ -68,12 +75,14 @@ export default function MachineDetailsModal({ machine, onClose }) {
             <>
               <div className="grid grid-cols-3 gap-3 mb-4">
                 <div className="bg-gray-50 rounded-lg p-3 text-center">
-                  <p className="text-lg font-bold text-gray-800">{predictions.length}</p>
+                  <p className="text-lg font-bold text-gray-800">{total.toLocaleString("fr-FR")}</p>
                   <p className="text-xs text-gray-500">Prédictions</p>
                 </div>
                 <div className="bg-gray-50 rounded-lg p-3 text-center">
                   <p className="text-lg font-bold text-gray-800">{(avgProba * 100).toFixed(0)}%</p>
-                  <p className="text-xs text-gray-500">Proba. moyenne</p>
+                  <p className="text-xs text-gray-500">
+                    Proba. moyenne{total > predictions.length ? ` (${predictions.length} dernières)` : ""}
+                  </p>
                 </div>
                 <div className="bg-gray-50 rounded-lg p-3 flex flex-col items-center justify-center gap-1">
                   <p className="text-xs text-gray-500">Dernier état</p>

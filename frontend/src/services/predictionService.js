@@ -20,3 +20,14 @@ export const getPrediction = async (id) => {
   const response = await api.get(`/predictions/${id}`);
   return response.data;
 };
+// Historique paginé côté serveur : { items, total, page, page_size, pages }
+export const getPredictionsPage = async (filters = {}) => {
+  const params = new URLSearchParams();
+  for (const key of ["machine_id", "etat", "mois", "annee", "source", "page", "page_size"]) {
+    if (filters[key]) params.append(key, filters[key]);
+  }
+  if (filters.changements_only) params.append("changements_only", "true");
+
+  const response = await api.get(`/predictions/page?${params.toString()}`);
+  return response.data;
+};
