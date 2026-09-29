@@ -8,6 +8,7 @@ class TaskCreate(BaseModel):
     description: str
     priorite: str = "normale"  # "basse" | "normale" | "haute"
     due_date: Optional[date] = None
+    prediction_id: Optional[int] = None  # prédiction d'origine, facultative
 
 
 class TaskUpdate(BaseModel):
@@ -29,6 +30,9 @@ class TaskOut(BaseModel):
     statut: str
     due_date: Optional[date] = None
     created_at: datetime
+    prediction_id: Optional[int] = None
+    prediction_etat: Optional[str] = None
+    auto: bool = False  # True si créée automatiquement lors d'un passage en Critique
 
     class Config:
         from_attributes = True

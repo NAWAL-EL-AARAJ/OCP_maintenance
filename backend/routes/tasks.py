@@ -27,7 +27,10 @@ def create_task(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(["admin", "maintenance"])),
 ):
-    return task_service.create_task(db, data, current_user.id)
+    try:
+        return task_service.create_task(db, data, current_user.id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.put("/{task_id}", response_model=TaskOut)
