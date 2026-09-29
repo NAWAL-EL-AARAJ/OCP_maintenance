@@ -9,17 +9,7 @@ services:
       MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
     volumes:
       - db_data:/var/lib/mysql
-      # MariaDB exécute automatiquement tout .sql/.sh trouvé ici, mais UNIQUEMENT au
-      # tout premier démarrage sur un volume vide (voir README pour repartir de zéro
-      # avec `docker compose down -v`). db/init/01-ocp_maintenance.sql est un export
-      # de la base locale (mysqldump), pour retrouver les mêmes données en local.
       - ./db/init:/docker-entrypoint-initdb.d:ro
-    # Pas de port publié sur l'hôte par défaut : le backend parle à "db" via le réseau
-    # Docker interne, et le port 3306 est souvent déjà pris par XAMPP/MySQL local (vécu
-    # en testant ce compose). Pour t'y connecter depuis un client externe (DBeaver...),
-    # décommente la ligne suivante en choisissant un port hôte libre si besoin :
-    # ports:
-    #   - "3307:3306"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-ocp_root_pw}"]
       interval: 5s
@@ -32,20 +22,36 @@ services:
     env_file:
       - ./backend/.env
     environment:
-      # Écrase la valeur de backend/.env (qui pointe vers 127.0.0.1, valable en dev
-      # local hors Docker) : dans le réseau Docker, la base s'appelle "db".
       DATABASE_URL: mysql+pymysql://root:${DB_ROOT_PASSWORD:-ocp_root_pw}@db:3306/ocp_maintenance
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MINIO_ENDPOINT: http://minio:9000
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "8000:8000"
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  simulator:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: mysql+pymysql://root:${DB_ROOT_PASSWORD:-ocp_root_pw}@db:3306/ocp_maintenance
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MINIO_ENDPOINT: http://minio:9000
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    command: ["python", "-m", "bigdata.simulator"]
 
   frontend:
     build:
       context: ./frontend
       args:
-        # URL vue par le navigateur (pas par le conteneur) : le port publié du backend.
         VITE_API_URL: http://localhost:8000
     restart: unless-stopped
     depends_on:
@@ -53,5 +59,84 @@ services:
     ports:
       - "5173:80"
 
+  # --- Partie Big Data ---
+
+  kafka:
+    image: apache/kafka:3.7.0
+    restart: unless-stopped
+    environment:
+      - KAFKA_NODE_ID=0
+      - KAFKA_PROCESS_ROLES=controller,broker
+      - KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=0@kafka:9093
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/tmp/kraft-combined-logs
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  spark-streaming:
+    build: ./backend/bigdata/spark
+    restart: unless-stopped
+    user: root
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_ENDPOINT: http://minio:9000
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - kafka
+      - minio
+    volumes:
+      - ./backend/bigdata/spark_jobs:/opt/spark/jobs
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - local[2]
+      - --conf
+      - spark.jars.ivy=/tmp/.ivy2
+      - /opt/spark/jobs/stream_predictions.py
+
+  # Job batch Gold, lancé à la demande : docker compose run --rm spark-batch
+  spark-batch:
+    build: ./backend/bigdata/spark
+    profiles: ["batch"]
+    restart: "no"
+    user: root
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_ENDPOINT: http://minio:9000
+    depends_on:
+      - minio
+    volumes:
+      - ./backend/bigdata/spark_jobs:/opt/spark/jobs
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - local[2]
+      - --conf
+      - spark.jars.ivy=/tmp/.ivy2
+      - /opt/spark/jobs/batch_analytics.py
+
 volumes:
   db_data:
+  kafka_data:
+  minio_data:

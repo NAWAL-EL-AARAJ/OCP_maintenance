@@ -1,8 +1,4 @@
 #!/bin/sh
-# Point d'entrée du conteneur backend : attend que MySQL accepte les connexions
-# (au-delà du healthcheck docker-compose, en défense supplémentaire), importe/rafraîchit
-# la documentation du chatbot (idempotent), puis démarre l'API. Les tables sont créées
-# automatiquement par Base.metadata.create_all() au chargement de main.py.
 set -e
 
 echo "[entrypoint] Attente de la base de données..."
@@ -28,12 +24,19 @@ PY
 echo "[entrypoint] Création des tables (si absentes)..."
 python - <<'PY'
 from database import Base, engine
-import models  # enregistre tous les modèles sur Base avant create_all
+import models
 Base.metadata.create_all(bind=engine)
 PY
+
+# Seul le conteneur de l'API (commande uvicorn) applique les migrations : le simulateur
+# partage cette image et ce script, et deux migrations simultanées entreraient en conflit.
+if [ "$1" = "uvicorn" ]; then
+  echo "[entrypoint] Migrations Alembic..."
+  alembic upgrade head || echo "[entrypoint] Migrations Alembic ignorées (échec non bloquant)."
+fi
 
 echo "[entrypoint] Import de la documentation (search_documentation)..."
 python scripts/seed_documentation.py || echo "[entrypoint] Import de la documentation ignoré (échec non bloquant)."
 
-echo "[entrypoint] Démarrage de l'API..."
-exec uvicorn main:app --host 0.0.0.0 --port 8000
+echo "[entrypoint] Démarrage..."
+exec "$@"
